@@ -144,6 +144,10 @@ public class PerfClientGameTest implements FabricClientGameTest
             long previewRoundTrip = (System.nanoTime() - previewStart) / 1_000_000;
             check(preview.ok(), "preview problems: " + preview.problems());
             checkEquals(REGIONS * BOXES_PER_REGION, preview.plan().boxesForRegions(), "boxes for the regions");
+            context.setScreen(io.github.survivatica.companion.gui.DistributionScreen::new);
+            context.waitTicks(3);
+            context.takeScreenshot("survivatica_distribution_100_regions");
+            context.setScreen(() -> null);
 
             long executeStart = System.nanoTime();
             DistributionReport done = run(context, true, preview.fingerprint());

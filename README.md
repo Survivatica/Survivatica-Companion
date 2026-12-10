@@ -76,9 +76,17 @@ Les zones se définissent avec la **sélection d'aire de Litematica**. Toutes le
 | `K + O` | Sélection courante → **sortie de la région courante**, puis passage à la région suivante non assignée |
 | `K + →` / `K + ←` | Région suivante / précédente, pour en réassigner une |
 | *(non défini par défaut)* | Effacer la sortie de la région courante |
-| `K + Z` | Résumé des zones |
-| `K + P` | **Aperçu** de la répartition (rien n'est déplacé) |
+| `K + Z` | **Écran des zones** : stockage, entrée, sortie de chaque région |
+| `K + P` | **Écran de répartition** avec un aperçu (rien n'est déplacé) |
 | `K + D` | **Lancer** la répartition affichée par l'aperçu |
+
+### Écrans et messages
+
+- **Écran des zones** (`K + Z`) :
+  - une carte pour le stockage, avec le nombre d'items comptés, et une pour l'entrée ;
+  - une barre « sorties assignées » ;
+  - la liste des sous-régions, chacune avec les boutons **Cibler** (en faire la région que `K + O` assignera) et **Effacer** (retirer sa sortie).
+- **Messages** : ils s'affichent sur **une seule ligne au-dessus de la barre d'outils**, chaque nouveau message remplaçant le précédent. Ils ne s'empilent plus.
 
 ### Affichage des zones
 
@@ -106,8 +114,8 @@ Une fois la zone de stockage définie (`K + S`), son contenu est relu **toutes l
 
 1. Mets dans la **zone d'entrée** (coffres ou barils) tous les blocs, en vrac ou en shulkers, **plus des shulkers vides** : il en faut une par tranche de 27 stacks et par région.
 2. Assigne une **sortie** (coffres ou barils) à chaque sous-région (`K + O`).
-3. `K + P` affiche le plan dans le chat : shulkers par région, ce qui manque, le surplus et les problèmes éventuels.
-4. `K + D`, dans les 2 minutes et si rien n'a changé entre-temps, exécute la répartition **instantanément**.
+3. `K + P` ouvre l'**écran de répartition**. En haut, il affiche des totaux : régions, shulkers utilisées sur celles disponibles, items manquants, surplus. Dessous, chaque région a une carte : une couleur (vert = complète, orange = il manque des items, rouge = pas de sortie ou sortie trop petite), une barre de progression, ses shulkers et les icônes des items qui manquent (le survol montre le nom et la quantité). Les items jamais répartis (renommés, abîmés…) apparaissent en bas.
+4. Le bouton **Répartir** (ou `K + D`), dans les 2 minutes et si rien n'a changé entre-temps, exécute la répartition **instantanément**.
 
 Les règles appliquées :
 - **Demande** : pour chaque sous-région, c'est la Material List de Litematica de cette région.
