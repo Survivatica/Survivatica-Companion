@@ -174,5 +174,16 @@
 	"survivatica.gui.zones.row.unassigned": "to assign",
 	"survivatica.gui.zones.row.current": "current",
 	"survivatica.gui.zones.boxes": "%s box(es) · %s blocks",
-	"survivatica.gui.zones.undefined": "Not set: select it, then %s"
+	"survivatica.gui.zones.undefined": "Not set: select it, then %s",
+	"survivatica.config.hotkeys.name.undoDistribution": "Undo the distribution",
+	"survivatica.config.hotkeys.prettyName.undoDistribution": "Undo the distribution",
+	"survivatica.config.hotkeys.comment.undoDistribution": "Puts the chests back as they were before your last distribution, if nobody touched them since",
+	"survivatica.undo.done": "Distribution undone: the chests are back as before",
+	"survivatica.undo.nothing": "No distribution to undo",
+	"survivatica.undo.changed": "Cannot undo: a chest was changed since the distribution",
+	"survivatica.undo.not_loaded": "Cannot undo: some chests are in unloaded chunks, get closer",
+	"survivatica.undo.too_far": "Cannot undo: stand within %s blocks of the chests",
+	"survivatica.undo.permission": "You need permission level %s to use Survivatica Companion on this server",
+	"survivatica.gui.distribution.undo": "Undo",
+	"survivatica.gui.distribution.state.undone": "Undone"
 }

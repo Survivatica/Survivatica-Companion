@@ -53,6 +53,11 @@ public final class DistributionController
     private int previewFingerprint;
     private boolean pendingExecute;
     private volatile boolean loading;
+    /** The last execution can be undone (as far as the client knows; the server decides). */
+    private volatile boolean undoAvailable;
+    private volatile boolean lastUndone;
+    @Nullable private volatile String lastUndoKey;
+    private volatile int undoCount;
     @Nullable private volatile DistributionReport lastReport;
     private volatile int reportCount;
     private long previewTime;
@@ -83,6 +88,63 @@ public final class DistributionController
 
         this.request(true, this.previewFingerprint);
         return true;
+    }
+
+    /** K+U or the screen's button: asks the server to put the containers back as before the last distribution. */
+    public boolean undo()
+    {
+        if (!ClientNet.available())
+        {
+            Notify.show(Kind.ERROR, "survivatica.message.error.server_missing_mod");
+            return true;
+        }
+
+        ClientNet.send(Msg.UNDO, new JsonObject());
+        return true;
+    }
+
+    /** The server answered an undo request. */
+    public void onUndone(boolean ok, String key, Object[] args)
+    {
+        this.lastUndoKey = key;
+        this.undoCount++;
+
+        if (ok)
+        {
+            this.undoAvailable = false;
+            this.lastUndone = true;
+            this.previewTime = 0;
+        }
+        else if (key.equals("nothing"))
+        {
+            this.undoAvailable = false;
+        }
+
+        Notify.show(ok ? Kind.SUCCESS : Kind.ERROR, "survivatica.undo." + key, args);
+        DistributionScreen.refreshIfOpen();
+    }
+
+    public boolean isUndoAvailable()
+    {
+        return this.undoAvailable && !this.loading;
+    }
+
+    /** The last execution shown was undone. */
+    public boolean isLastUndone()
+    {
+        return this.lastUndone;
+    }
+
+    /** For the tests. */
+    @Nullable
+    public String getLastUndoKey()
+    {
+        return this.lastUndoKey;
+    }
+
+    public int getUndoCount()
+    {
+        return this.undoCount;
     }
 
     /** A successful preview that is still recent, and no request on its way. */
@@ -159,6 +221,12 @@ public final class DistributionController
     {
         boolean execute = this.pendingExecute;
         this.loading = false;
+        this.lastUndone = false;
+
+        if (report.executed())
+        {
+            this.undoAvailable = true;
+        }
         this.lastReport = report;
         this.reportCount++;
         Set<String> tooSmall = new HashSet<>();

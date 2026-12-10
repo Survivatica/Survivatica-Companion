@@ -103,10 +103,22 @@ public class DistributionScreen extends Screen
                 .bounds(x + w - 2 * bw - 4, y, bw, 20).build();
         refresh.active = !c.isLoading();
         this.addRenderableWidget(refresh);
-        Button run = Button.builder(Component.translatable(K + "run"), b -> c.execute())
-                .bounds(x + w - 3 * bw - 8, y, bw, 20).build();
-        run.active = c.canExecute() && this.report() != null && this.report().ok() && !this.report().executed();
-        this.addRenderableWidget(run);
+        DistributionReport report = this.report();
+
+        if (report != null && report.executed() && !c.isLastUndone())
+        {
+            Button undo = Button.builder(Component.translatable(K + "undo"), b -> c.undo())
+                    .bounds(x + w - 3 * bw - 8, y, bw, 20).build();
+            undo.active = c.isUndoAvailable();
+            this.addRenderableWidget(undo);
+        }
+        else
+        {
+            Button run = Button.builder(Component.translatable(K + "run"), b -> c.execute())
+                    .bounds(x + w - 3 * bw - 8, y, bw, 20).build();
+            run.active = c.canExecute() && report != null && report.ok() && !report.executed();
+            this.addRenderableWidget(run);
+        }
     }
 
     @Override
@@ -197,6 +209,11 @@ public class DistributionScreen extends Screen
         {
             state = Component.translatable(K + "state.none");
             stateColor = Ui.MUTED;
+        }
+        else if (report.executed() && c.isLastUndone())
+        {
+            state = Component.translatable(K + "state.undone");
+            stateColor = Ui.ORANGE;
         }
         else if (report.executed())
         {

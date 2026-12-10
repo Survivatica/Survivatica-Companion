@@ -174,5 +174,16 @@
 	"survivatica.gui.zones.row.unassigned": "à assigner",
 	"survivatica.gui.zones.row.current": "courante",
 	"survivatica.gui.zones.boxes": "%s boîte(s) · %s blocs",
-	"survivatica.gui.zones.undefined": "Non définie : sélectionne-la puis %s"
+	"survivatica.gui.zones.undefined": "Non définie : sélectionne-la puis %s",
+	"survivatica.config.hotkeys.name.undoDistribution": "Annuler la répartition",
+	"survivatica.config.hotkeys.prettyName.undoDistribution": "Annuler la répartition",
+	"survivatica.config.hotkeys.comment.undoDistribution": "Remet les coffres comme avant ta dernière répartition, si personne n'y a touché depuis",
+	"survivatica.undo.done": "Répartition annulée : les coffres sont revenus comme avant",
+	"survivatica.undo.nothing": "Aucune répartition à annuler",
+	"survivatica.undo.changed": "Annulation impossible : un coffre a changé depuis la répartition",
+	"survivatica.undo.not_loaded": "Annulation impossible : des coffres sont dans des chunks déchargés, rapproche-toi",
+	"survivatica.undo.too_far": "Annulation impossible : il faut être à moins de %s blocs des coffres",
+	"survivatica.undo.permission": "Il faut le niveau de permission %s pour utiliser Survivatica Companion sur ce serveur",
+	"survivatica.gui.distribution.undo": "Annuler",
+	"survivatica.gui.distribution.state.undone": "Annulée"
 }

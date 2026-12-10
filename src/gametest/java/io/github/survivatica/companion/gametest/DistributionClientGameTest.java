@@ -37,7 +37,7 @@ import static io.github.survivatica.companion.gametest.TestUtil.*;
 /**
  * Distribution end to end: refused without an output, preview with a shortage served in build order,
  * execution (exact contents per region, existing output items kept, leftover back in the input),
- * and a second execution refused because the input changed.
+ * a second execution refused because the input changed, and undo (back to before; refused once a chest changed).
  */
 public class DistributionClientGameTest implements FabricClientGameTest
 {
@@ -144,7 +144,48 @@ public class DistributionClientGameTest implements FabricClientGameTest
             DistributionReport again = run(context, true, preview.fingerprint());
             check(!again.executed(), "second execution must not run");
             checkEquals(List.of("changed_since_preview"), again.problems().stream().map(Problem::key).toList(), "second execution problem");
+
+            // 5. Undo: every container is back as before the distribution
+            checkEquals("done", undo(context), "undo");
+            world.getServer().runOnServer(s -> {
+                ServerLevel level = s.overworld();
+                checkEquals(inputBefore, deep(level, base, base.offset(2, 0, 0)), "input after undo");
+                checkEquals(Map.of(), deep(level, base.offset(0, 0, 4)), "Region_1 output after undo");
+                checkEquals(Map.of(), deep(level, base.offset(2, 0, 4)), "Region_2 output after undo");
+                checkEquals(Map.of("dirt", 1L), deep(level, base.offset(4, 0, 4)), "Region_10 output after undo");
+            });
+
+            // 6. Nothing left to undo
+            checkEquals("nothing", undo(context), "second undo");
+
+            // 7. Distribute again, take a box out of an output: the undo is refused and nothing moves
+            DistributionReport preview2 = run(context, false, 0);
+            check(preview2.ok(), "second preview problems: " + preview2.problems());
+            check(run(context, true, preview2.fingerprint()).executed(), "second execution");
+            world.getServer().runOnServer(s -> container(s.overworld(), base.offset(0, 0, 4)).setItem(0, ItemStack.EMPTY));
+            Map<String, Long> region2 = world.getServer().computeOnServer(s -> deep(s.overworld(), base.offset(2, 0, 4)));
+            checkEquals("changed", undo(context), "undo after a chest changed");
+            checkEquals(region2, world.getServer().computeOnServer(s -> deep(s.overworld(), base.offset(2, 0, 4))), "Region_2 output untouched by the refused undo");
         }
+    }
+
+    /** Asks the server to undo the last distribution, returns its answer key. */
+    static String undo(ClientGameTestContext context)
+    {
+        int before = context.computeOnClient(mc -> DistributionController.INSTANCE.getUndoCount());
+        context.runOnClient(mc -> DistributionController.INSTANCE.undo());
+
+        for (int i = 0; i < 200; i++)
+        {
+            context.waitTick();
+
+            if (context.computeOnClient(mc -> DistributionController.INSTANCE.getUndoCount()) > before)
+            {
+                return context.computeOnClient(mc -> DistributionController.INSTANCE.getLastUndoKey());
+            }
+        }
+
+        throw new AssertionError("no undo answer from the server");
     }
 
     /** Through the real path: client request, server side of the mod, report back to the client. */
