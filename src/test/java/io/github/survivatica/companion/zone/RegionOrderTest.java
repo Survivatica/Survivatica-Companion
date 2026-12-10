@@ -37,6 +37,7 @@ class RegionOrderTest
         assertEquals("R3", RegionOrder.step(order, "R3", 1));
         assertEquals("R1", RegionOrder.step(order, "R1", -1));
         assertEquals("R1", RegionOrder.step(order, null, 1));
+        assertEquals("R3", RegionOrder.step(order, null, -1));
         assertNull(RegionOrder.step(List.of(), "R1", 1));
     }
 }

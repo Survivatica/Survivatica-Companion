@@ -25,7 +25,6 @@ feature/xxx ──PR──► dev ──PR (quand tout est clean)──► main
 
 Pistes pour les tests :
 - tests unitaires JUnit sur la logique pure : plan de répartition, bin-packing, conservation des items, règle de pénurie ;
-- vérification que les mixins s'appliquent bien (Mixin audit) ;
-- plus tard, éventuellement, des tests en jeu (Fabric Game Test).
+- tests en jeu existants (`xvfb-run -a ./gradlew runClientGameTest`, source set `src/gametest`), qui tournent aussi en CI Linux grâce à Xvfb.
 
 Publication : uniquement sur les **releases GitHub**, pas sur Modrinth.

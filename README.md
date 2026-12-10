@@ -25,8 +25,14 @@ MaLiLib et Litematica sont les builds de sakura-ryoko.
 Il faut un JDK 21.
 
 ```bash
-./gradlew build        # jar dans build/libs/
+./gradlew build        # jar dans build/libs/ + tests unitaires
 ./gradlew runClient    # client de dev avec MaLiLib et Litematica chargés
+```
+
+Tests en jeu (Fabric client gametest) : ils créent un monde, utilisent les sélections et placements Litematica, puis vérifient le résultat. Sous Linux, on les lance dans un écran virtuel, sans fenêtre visible (paquet `xvfb`) :
+
+```bash
+xvfb-run -a ./gradlew runClientGameTest
 ```
 
 ## Utilisation (solo)

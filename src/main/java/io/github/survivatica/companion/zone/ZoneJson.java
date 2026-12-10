@@ -12,7 +12,7 @@ import com.google.gson.JsonObject;
  * JSON form of {@link ZoneData}. Kept free of Minecraft types so it can be unit tested.
  * <pre>
  * { "version": 1,
- *   "storage": { "dimension": "minecraft:overworld", "boxes": [[minX,minY,minZ,maxX,maxY,maxZ], ...] },
+ *   "storage": { "dimension": "minecraft:overworld", "boxes": [{ "from": "0 60 0", "to": "10 64 10" }, ...] },
  *   "input":   { ... },
  *   "placement": "my_build",
  *   "outputs": { "Region_01": { ... }, ... } }
@@ -75,9 +75,10 @@ public final class ZoneJson
 
         for (ZoneBox box : zone.boxes())
         {
-            JsonArray arr = new JsonArray();
-            for (int v : box.toArray()) arr.add(v);
-            boxes.add(arr);
+            JsonObject b = new JsonObject();
+            b.addProperty("from", box.minX() + " " + box.minY() + " " + box.minZ());
+            b.addProperty("to", box.maxX() + " " + box.maxY() + " " + box.maxZ());
+            boxes.add(b);
         }
 
         obj.add("boxes", boxes);
@@ -104,9 +105,10 @@ public final class ZoneJson
         {
             try
             {
-                JsonArray a = e.getAsJsonArray();
-                boxes.add(ZoneBox.of(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt(),
-                                     a.get(3).getAsInt(), a.get(4).getAsInt(), a.get(5).getAsInt()));
+                JsonObject b = e.getAsJsonObject();
+                int[] from = parseXyz(b.get("from").getAsString());
+                int[] to = parseXyz(b.get("to").getAsString());
+                boxes.add(ZoneBox.of(from[0], from[1], from[2], to[0], to[1], to[2]));
             }
             catch (RuntimeException ignored)
             {
@@ -115,5 +117,17 @@ public final class ZoneJson
         }
 
         return boxes.isEmpty() ? null : new Zone(obj.get("dimension").getAsString(), boxes);
+    }
+
+    private static int[] parseXyz(String text)
+    {
+        String[] parts = text.trim().split("\\s+");
+
+        if (parts.length != 3)
+        {
+            throw new IllegalArgumentException("expected 'x y z': " + text);
+        }
+
+        return new int[] { Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2]) };
     }
 }

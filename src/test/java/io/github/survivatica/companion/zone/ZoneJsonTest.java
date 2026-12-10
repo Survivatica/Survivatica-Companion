@@ -35,13 +35,13 @@ class ZoneJsonTest
     {
         String text = """
             { "version": 1,
-              "storage": { "dimension": "minecraft:overworld", "boxes": [[0,0,0,1,1,1], [1,2], "x"] },
-              "input": { "boxes": [[0,0,0,1,1,1]] },
+              "storage": { "dimension": "minecraft:overworld", "boxes": [{"from": "1 1 1", "to": "0 0 0"}, {"from": "1 2", "to": "3 4 5"}, "x", {"to": "1 1 1"}] },
+              "input": { "boxes": [{"from": "0 0 0", "to": "1 1 1"}] },
               "outputs": { "Region_01": { "dimension": "minecraft:overworld", "boxes": [] } } }
             """;
         ZoneData data = ZoneJson.read(JsonParser.parseString(text).getAsJsonObject());
 
-        assertEquals(1, data.getStorage().boxes().size());
+        assertEquals(List.of(ZoneBox.of(0, 0, 0, 1, 1, 1)), data.getStorage().boxes());
         assertNull(data.getInput());
         assertTrue(data.getOutputs().isEmpty());
     }

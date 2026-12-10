@@ -51,7 +51,10 @@ public final class RegionOrder
         return null;
     }
 
-    /** Neighbour of {@code current} in build order, clamped to the ends. */
+    /**
+     * Neighbour of {@code current} in build order, clamped to the ends. Without a current region,
+     * moving forward starts at the first region and moving back at the last one.
+     */
     public static String step(List<String> ordered, String current, int delta)
     {
         if (ordered.isEmpty())
@@ -63,7 +66,7 @@ public final class RegionOrder
 
         if (index < 0)
         {
-            return ordered.get(0);
+            return delta < 0 ? ordered.get(ordered.size() - 1) : ordered.get(0);
         }
 
         return ordered.get(Math.max(0, Math.min(ordered.size() - 1, index + delta)));

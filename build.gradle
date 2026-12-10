@@ -9,6 +9,18 @@ base {
 	archivesName = project.archives_base_name
 }
 
+fabricApi {
+	// In-game tests: source set "gametest", task runClientGameTest (run it under xvfb-run on Linux)
+	configureTests {
+		createSourceSet = true
+		modId = "survivatica-gametest"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+		clearRunDirectory = true
+	}
+}
+
 repositories {
 	// MaLiLib and Litematica for 1.21.x
 	maven { url = 'https://masa.dy.fi/maven/sakura-ryoko' }
