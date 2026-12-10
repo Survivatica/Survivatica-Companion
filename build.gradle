@@ -1,0 +1,120 @@
+plugins {
+	id 'fabric-loom' version "${loom_version}"
+}
+
+// ---------------------------------------------------------------- Minecraft version
+// Everything that depends on the Minecraft version lives in versions/<mc>.properties.
+def mcVersion = project.property('mc').toString()
+def versionFile = file("versions/${mcVersion}.properties")
+if (!versionFile.exists()) {
+	throw new GradleException("Unknown Minecraft version '${mcVersion}': no ${versionFile}")
+}
+def mcProps = new Properties()
+versionFile.withInputStream { mcProps.load(it) }
+def clientGametests = mcProps.client_gametests.toBoolean()
+
+version = "${project.mod_version}+mc${mcVersion}"
+group = project.maven_group
+
+base {
+	archivesName = project.archives_base_name
+}
+
+if (clientGametests) {
+	fabricApi {
+		// In-game tests: source set "gametest", task runClientGameTest (run it under xvfb-run on Linux)
+		configureTests {
+			createSourceSet = true
+			modId = "survivatica-gametest"
+			enableGameTests = false
+			enableClientGameTests = true
+			eula = true
+			clearRunDirectory = true
+		}
+	}
+
+	loom {
+		runs {
+			clientGameTest {
+				// Long teleports (chunk unload tests) trip the gametest network synchronizer
+				vmArg '-Dfabric.client.gametest.disableNetworkSynchronizer=true'
+			}
+		}
+	}
+}
+
+repositories {
+	// MaLiLib and Litematica for 1.21.x
+	maven { url = 'https://masa.dy.fi/maven/sakura-ryoko' }
+	// conditional-mixin, pulled in by MaLiLib and Litematica
+	maven { url = 'https://maven.fallenbreath.me/releases' }
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${mcProps.minecraft_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+	// Required at runtime by MaLiLib (networking, resource loader).
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${mcProps.fabric_api_version}"
+
+	modImplementation "fi.dy.masa.malilib:malilib-fabric-${mcProps.minecraft_version}:${mcProps.malilib_version}"
+	modImplementation "fi.dy.masa.litematica:litematica-fabric-${mcProps.minecraft_version}:${mcProps.litematica_version}"
+
+	// Unit tests of the pure logic (no Minecraft runtime)
+	testImplementation platform("org.junit:junit-bom:${project.junit_version}")
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+	useJUnitPlatform()
+}
+
+processResources {
+	def props = [
+		version           : project.version,
+		minecraft_range   : mcProps.minecraft_range,
+		loader_version    : project.loader_version,
+		malilib_version   : mcProps.malilib_version,
+		litematica_version: mcProps.litematica_version,
+	]
+	inputs.properties props
+
+	filesMatching('fabric.mod.json') {
+		expand props
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.encoding = 'UTF-8'
+	it.options.release = 21
+}
+
+java {
+	withSourcesJar()
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}
+
+jar {
+	def projectName = project.name
+	inputs.property 'projectName', projectName
+
+	from('LICENSE') {
+		rename { "${it}_${projectName}" }
+	}
+}
+
+// Prints the supported versions as JSON, for the CI matrix
+tasks.register('printVersions') {
+	def names = fileTree('versions').include('*.properties').files*.name.collect { it - '.properties' }.sort { a, b ->
+		def pa = a.tokenize('.')*.toInteger(); def pb = b.tokenize('.')*.toInteger()
+		def n = [pa.size(), pb.size()].max()
+		for (int i = 0; i < n; i++) { def c = (pa[i] ?: 0) <=> (pb[i] ?: 0); if (c != 0) return c }
+		0
+	}
+	doLast {
+		println groovy.json.JsonOutput.toJson(names)
+	}
+}

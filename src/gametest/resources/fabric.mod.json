@@ -1,0 +1,17 @@
+{
+	"schemaVersion": 1,
+	"id": "survivatica-gametest",
+	"version": "0.0.0",
+	"name": "Survivatica Companion in-game tests",
+	"environment": "client",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"io.github.survivatica.companion.gametest.ZonesClientGameTest",
+			"io.github.survivatica.companion.gametest.StorageClientGameTest",
+			"io.github.survivatica.companion.gametest.DistributionClientGameTest"
+		]
+	},
+	"depends": {
+		"survivatica": "*"
+	}
+}
