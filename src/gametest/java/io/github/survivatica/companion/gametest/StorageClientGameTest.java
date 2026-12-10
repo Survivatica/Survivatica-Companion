@@ -21,10 +21,9 @@ import net.minecraft.world.level.block.state.properties.ChestType;
 import fi.dy.masa.litematica.materials.MaterialListEntry;
 import fi.dy.masa.litematica.materials.MaterialListUtils;
 import fi.dy.masa.litematica.selection.Box;
-import fi.dy.masa.malilib.util.ItemType;
 
 import io.github.survivatica.companion.config.Configs;
-import io.github.survivatica.companion.storage.StorageScanner;
+import io.github.survivatica.companion.server.CompanionServer;
 import io.github.survivatica.companion.storage.StorageTotals;
 import io.github.survivatica.companion.zone.ZoneManager;
 
@@ -42,6 +41,7 @@ public class StorageClientGameTest implements FabricClientGameTest
         try (TestSingleplayerContext world = context.worldBuilder().create())
         {
             world.getClientWorld().waitForChunksRender();
+            waitForZones(context);
 
             // Away from spawn: spawn chunks stay loaded forever on some versions, and the test unloads the storage
             world.getServer().runCommand("tp @a ~320 ~ ~320");
@@ -92,7 +92,8 @@ public class StorageClientGameTest implements FabricClientGameTest
                 select(new Box(base.offset(-1, -1, -1), base.offset(3, 2, 3), "storage"));
                 ZoneManager.getInstance().setStorageFromSelection();
             });
-            scan(world);
+            roundTrip(context);
+            scan(context, world);
 
             checkCount(Items.STONE, 64 + 128 + 32, "stone in zone");
             checkCount(Items.GLASS, 5 + 7, "glass in zone");
@@ -111,7 +112,7 @@ public class StorageClientGameTest implements FabricClientGameTest
 
             // Taking items out lowers the count after the next scan
             world.getServer().runOnServer(server -> container(server.overworld(), base).setItem(0, ItemStack.EMPTY));
-            scan(world);
+            scan(context, world);
             checkCount(Items.STONE, 128 + 32, "stone after emptying a slot");
             checkEquals(5 + 160, available(context, Items.STONE), "available stone after emptying a slot");
 
@@ -125,13 +126,12 @@ public class StorageClientGameTest implements FabricClientGameTest
                 context.waitTicks(20);
             }
 
-            scan(world);
+            scan(context, world);
             checkCount(Items.STONE, 160, "stone while the chunk is unloaded (cached)");
 
             // Fresh start (as after a restart): the unloaded chunk is read from the save once
-            world.getServer().runOnServer(server -> StorageScanner.INSTANCE.reset());
-            checkCount(Items.STONE, 0, "stone after reset");
-            scan(world);
+            world.getServer().runOnServer(server -> CompanionServer.get().storage().reset(server.getPlayerList().getPlayers().get(0).getUUID()));
+            scan(context, world);
             checkCount(Items.STONE, 160, "stone after reset, chunk read from the save");
             checkCount(Items.OAK_PLANKS, 10, "planks after reset, chunk read from the save");
         }
@@ -144,14 +144,16 @@ public class StorageClientGameTest implements FabricClientGameTest
         return (Container) level.getBlockEntity(pos);
     }
 
-    private static void scan(TestSingleplayerContext world)
+    /** One scan on the server, then the totals travel to the client. */
+    private static void scan(ClientGameTestContext context, TestSingleplayerContext world)
     {
-        world.getServer().runOnServer(StorageScanner.INSTANCE::scan);
+        world.getServer().runOnServer(server -> CompanionServer.get().storage().scan(server.getPlayerList().getPlayers().get(0)));
+        roundTrip(context);
     }
 
     private static void checkCount(Item item, int expected, String what)
     {
-        checkEquals(expected, StorageTotals.get().getInt(new ItemType(new ItemStack(item), true, false)), what);
+        checkEquals(expected, StorageTotals.get().getInt(item), what);
     }
 
     private static int available(ClientGameTestContext context, Item item)

@@ -7,7 +7,7 @@ import net.minecraft.core.BlockPos;
 
 import fi.dy.masa.malilib.render.RenderUtils;
 
-import io.github.survivatica.companion.SurvivaticaCompanion;
+import io.github.survivatica.companion.SurvivaticaMod;
 
 /**
  * MaLiLib's {@code RenderUtils.renderAreaOutline} takes a trailing {@code Minecraft} argument up to 1.21.4 and
@@ -47,7 +47,7 @@ public final class RenderCompat
 
         if (AREA_OUTLINE == null)
         {
-            SurvivaticaCompanion.LOGGER.error("MaLiLib RenderUtils.renderAreaOutline not found: zones will not be drawn");
+            SurvivaticaMod.LOGGER.error("MaLiLib RenderUtils.renderAreaOutline not found: zones will not be drawn");
         }
     }
 
@@ -79,7 +79,7 @@ public final class RenderCompat
         catch (ReflectiveOperationException | RuntimeException e)
         {
             failed = true; // log once, then stop trying every frame
-            SurvivaticaCompanion.LOGGER.error("Drawing zone outlines failed, disabling it", e);
+            SurvivaticaMod.LOGGER.error("Drawing zone outlines failed, disabling it", e);
         }
     }
 }

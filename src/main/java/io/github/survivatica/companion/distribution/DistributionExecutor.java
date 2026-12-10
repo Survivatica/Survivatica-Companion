@@ -28,9 +28,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import io.github.survivatica.companion.util.Dimensions;
 import io.github.survivatica.companion.util.Nullable;
 
-import fi.dy.masa.malilib.util.ItemType;
-
-import io.github.survivatica.companion.SurvivaticaCompanion;
+import io.github.survivatica.companion.SurvivaticaMod;
 import io.github.survivatica.companion.distribution.DistributionPlanner.Plan;
 import io.github.survivatica.companion.distribution.DistributionPlanner.Problem;
 import io.github.survivatica.companion.distribution.DistributionPlanner.RegionDemand;
@@ -40,7 +38,7 @@ import io.github.survivatica.companion.storage.ZoneChunks;
 import io.github.survivatica.companion.zone.Zone;
 
 /**
- * Plans and performs the distribution on the integrated server thread, in one go: read every container,
+ * Plans and performs the distribution on the server thread, in one go: read every container,
  * plan, build the new contents in memory, check that no item is created or lost, then write.
  * <p>
  * Containers used: chests (incl. trapped/copper) and barrels, each block entity once. Distributable items are
@@ -151,15 +149,18 @@ public final class DistributionExecutor
         problems.addAll(plan.problems());
         int fingerprint = fingerprint(plan, supply, boxes.size(), others.size());
 
+        Map<Item, Long> otherCounts = new LinkedHashMap<>();
+        for (ItemStack other : others) otherCounts.merge(other.getItem(), (long) other.getCount(), Long::sum);
+
         if (!execute || !problems.isEmpty())
         {
-            return new DistributionReport(request.placementName(), plan, problems, false, fingerprint);
+            return new DistributionReport(request.placementName(), plan, problems, false, fingerprint, otherCounts, 0);
         }
 
         if (fingerprint != expectedFingerprint)
         {
             problems.add(new Problem("changed_since_preview"));
-            return new DistributionReport(request.placementName(), plan, problems, false, fingerprint);
+            return new DistributionReport(request.placementName(), plan, problems, false, fingerprint, otherCounts, 0);
         }
 
         // Build the new contents in memory
@@ -215,8 +216,8 @@ public final class DistributionExecutor
         // Conservation: everything read must be found again, nothing more
         List<BlockEntity> touched = new ArrayList<>(inputs);
         outputs.values().forEach(touched::addAll);
-        Map<ItemType, Long> before = new HashMap<>();
-        Map<ItemType, Long> afterCounts = new HashMap<>();
+        Counts before = new Counts();
+        Counts afterCounts = new Counts();
 
         for (BlockEntity be : touched)
         {
@@ -232,9 +233,9 @@ public final class DistributionExecutor
 
         if (!before.equals(afterCounts))
         {
-            SurvivaticaCompanion.LOGGER.error("Distribution aborted, item conservation check failed: before={} after={}", before, afterCounts);
+            SurvivaticaMod.LOGGER.error("Distribution aborted, item conservation check failed: before={} after={}", before, afterCounts);
             problems.add(new Problem("conservation_failed"));
-            return new DistributionReport(request.placementName(), plan, problems, false, fingerprint);
+            return new DistributionReport(request.placementName(), plan, problems, false, fingerprint, otherCounts, 0);
         }
 
         // Write
@@ -251,14 +252,14 @@ public final class DistributionExecutor
             e.getKey().setChanged();
         }
 
-        return new DistributionReport(request.placementName(), plan, problems, true, fingerprint);
+        return new DistributionReport(request.placementName(), plan, problems, true, fingerprint, otherCounts, 0);
     }
 
     // ---------------------------------------------------------------- helpers
 
     private static DistributionReport refused(DistributionRequest request, Problem problem)
     {
-        return new DistributionReport(request.placementName(), null, List.of(problem), false, 0);
+        return new DistributionReport(request.placementName(), null, List.of(problem), false, 0, Map.of(), 0);
     }
 
     private static void classify(ItemStack stack, Map<Item, Long> supply, List<ItemStack> others)
@@ -377,8 +378,32 @@ public final class DistributionExecutor
         return contents;
     }
 
-    /** Exact item counts, shulker box contents opened, the box itself counted as an empty box. */
-    private static void countDeep(ItemStack stack, Map<ItemType, Long> counts)
+    /**
+     * Exact item counts for the conservation check. Plain items (the bulk) are counted by item, without copying;
+     * items with components by their exact components.
+     */
+    private record Counts(Map<Item, Long> plain, Map<StackKey, Long> exact)
+    {
+        Counts()
+        {
+            this(new HashMap<>(), new HashMap<>());
+        }
+
+        void add(ItemStack stack, long n)
+        {
+            if (stack.getComponentsPatch().isEmpty())
+            {
+                this.plain.merge(stack.getItem(), n, Long::sum);
+            }
+            else
+            {
+                this.exact.merge(StackKey.of(stack), n, Long::sum);
+            }
+        }
+    }
+
+    /** Shulker box contents opened, the box itself counted as an empty box. */
+    private static void countDeep(ItemStack stack, Counts counts)
     {
         if (stack.isEmpty())
         {
@@ -387,18 +412,18 @@ public final class DistributionExecutor
 
         if (isShulkerBox(stack))
         {
-            for (ItemStack inner : stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItemsCopy())
+            for (ItemStack inner : stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItems())
             {
-                counts.merge(new ItemType(inner, true, true), (long) inner.getCount() * stack.getCount(), Long::sum);
+                counts.add(inner, (long) inner.getCount() * stack.getCount());
             }
 
             ItemStack box = stack.copyWithCount(1);
             box.set(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
-            counts.merge(new ItemType(box, false, true), (long) stack.getCount(), Long::sum);
+            counts.add(box, stack.getCount());
         }
         else
         {
-            counts.merge(new ItemType(stack, true, true), (long) stack.getCount(), Long::sum);
+            counts.add(stack, stack.getCount());
         }
     }
 

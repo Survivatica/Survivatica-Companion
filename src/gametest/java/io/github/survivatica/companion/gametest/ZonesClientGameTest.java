@@ -4,6 +4,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 import com.google.gson.JsonParser;
 
@@ -39,15 +40,17 @@ public class ZonesClientGameTest implements FabricClientGameTest
     public void runTest(ClientGameTestContext context)
     {
         TestWorldSave save;
+        UUID player;
 
         try (TestSingleplayerContext world = context.worldBuilder().create())
         {
             world.getClientWorld().waitForChunksRender();
             save = world.getWorldSave();
+            waitForZones(context);
+            player = context.computeOnClient(mc -> mc.player.getUUID());
 
             context.runOnClient(mc -> {
                 ZoneManager zones = ZoneManager.getInstance();
-                check(zones.getData() != null, "zone data must exist in singleplayer");
 
                 // Storage: two boxes, corners given in reverse order on purpose
                 select(new Box(new BlockPos(10, 64, 10), new BlockPos(0, 60, 0), "s1"),
@@ -89,12 +92,21 @@ public class ZonesClientGameTest implements FabricClientGameTest
                 checkEquals(3, zones.getData().getOutputs().size(), "output count after reassign");
             });
 
-            context.waitTick();
+            roundTrip(context);
+
+            // The server refuses a zone far from the player, and the client copy goes back to the server's
+            context.runOnClient(mc -> {
+                select(new Box(new BlockPos(90_000, 60, 90_000), new BlockPos(90_001, 60, 90_001), "far"));
+                ZoneManager.getInstance().setStorageFromSelection();
+            });
+            roundTrip(context);
+            context.runOnClient(mc -> checkEquals(zone(ZoneBox.of(0, 60, 0, 10, 64, 10), ZoneBox.of(20, 60, 0, 25, 62, 4)),
+                    ZoneManager.getInstance().getData().getStorage(), "storage after a refused far zone"));
         }
 
-        // The file is on disk once the world is closed
-        Path file = save.getSaveDirectory().resolve("survivatica").resolve("zones.json");
-        check(Files.isRegularFile(file), "zones.json must exist at " + file);
+        // The server saved the player's zones in the world
+        Path file = save.getSaveDirectory().resolve("survivatica").resolve("players").resolve(player + ".json");
+        check(Files.isRegularFile(file), "zones file must exist at " + file);
         ZoneData fromDisk = readZones(file);
 
         checkEquals(zone(ZoneBox.of(0, 60, 0, 10, 64, 10), ZoneBox.of(20, 60, 0, 25, 62, 4)), fromDisk.getStorage(), "storage on disk");
@@ -106,6 +118,7 @@ public class ZonesClientGameTest implements FabricClientGameTest
         try (TestSingleplayerContext world = save.open())
         {
             world.getClientWorld().waitForChunksDownload();
+            waitForZones(context);
             context.runOnClient(mc -> {
                 ZoneData data = ZoneManager.getInstance().getData();
                 check(data != null, "zone data after reopening");

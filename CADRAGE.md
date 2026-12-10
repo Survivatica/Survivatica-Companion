@@ -17,7 +17,7 @@ Le « Companion » est la brique en jeu qui outille ces deux étapes.
 
 | | Décision |
 |---|---|
-| Où on joue | **Solo**, sur le serveur intégré. Le multijoueur est hors périmètre pour l'instant. |
+| Où on joue | **Solo et serveur.** Au départ, solo seulement (serveur intégré). Depuis la 0.2, le même jar s'installe aussi sur un serveur dédié, sans MaLiLib ni Litematica : le serveur garde les zones (par joueur), compte les stockages et fait la répartition. |
 | Version | **Minecraft 1.21.11**, la même que les données embarquées dans Survivatica. |
 | Répartition | **Instantanée, sans animation**, réécrite directement dans les inventaires. |
 | Distribution | Publication possible, **mais pas sur Modrinth** : releases GitHub, comme l'app. Repo `Survivatica/Survivatica-Companion`. |
