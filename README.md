@@ -48,6 +48,8 @@ Les zones se définissent avec la **sélection d'aire de Litematica**. Toutes le
 | `K + →` / `K + ←` | Région suivante / précédente, pour en réassigner une |
 | *(non défini par défaut)* | Effacer la sortie de la région courante |
 | `K + Z` | Résumé des zones |
+| `K + P` | **Aperçu** de la répartition (rien n'est déplacé) |
+| `K + D` | **Lancer** la répartition affichée par l'aperçu |
 
 ### Liste de farm (zone de stockage)
 
@@ -56,5 +58,20 @@ Une fois la zone de stockage définie (`K + S`), son contenu est relu **toutes l
 - Ce qui est compté : les coffres (y compris piégés et en cuivre), les barils et les shulkers posées. Le contenu des **shulkers rangées dans ces conteneurs** est compté aussi, avec le même calcul que Litematica.
 - Un double coffre compte une seule fois.
 - Un coffre situé dans un chunk déchargé garde son dernier contenu connu. Au premier passage de la session, le chunk est relu depuis la sauvegarde, dans la limite de 64 chunks par zone.
+
+### Répartition par sous-région
+
+1. Mets dans la **zone d'entrée** (coffres ou barils) tous les blocs, en vrac ou en shulkers, **plus des shulkers vides** : il en faut une par tranche de 27 stacks et par région.
+2. Assigne une **sortie** (coffres ou barils) à chaque sous-région (`K + O`).
+3. `K + P` affiche le plan dans le chat : shulkers par région, ce qui manque, le surplus et les problèmes éventuels.
+4. `K + D`, dans les 2 minutes et si rien n'a changé entre-temps, exécute la répartition **instantanément**.
+
+Les règles appliquées :
+- **Demande** : pour chaque sous-région, c'est la Material List de Litematica de cette région.
+- **Pénurie** : les régions sont servies dans l'ordre de construction. Pour chaque item, la première région qui en manque reçoit ce qui reste, et les suivantes n'en reçoivent pas.
+- **Emballage** : les shulkers de l'entrée sont vidées et réutilisées. Chaque shulker de sortie reçoit 27 stacks mélangés, sans tri, et va dans une place libre d'un coffre de sortie. Ce qui est déjà dans un coffre de sortie n'est pas touché.
+- **Surplus** : il retourne dans l'entrée, rangé dans les shulkers restantes, ou en vrac s'il n'y en a plus.
+- **Items non répartis** : les items renommés ou modifiés (outils, bundles…) ne sont jamais répartis. Ils restent dans l'entrée.
+- **Sécurité** : tout est lu puis recalculé en mémoire, et le mod vérifie qu'aucun item n'est créé ni perdu avant d'écrire, en une seule fois. Les zones d'entrée et de sortie doivent être chargées : reste à proximité. Fais une sauvegarde du monde avant la première fois.
 
 Les régions sont les sous-régions du **placement Litematica sélectionné**, prises dans l'ordre de construction : `Region_01`, `Region_02`…, avec un tri naturel des numéros.

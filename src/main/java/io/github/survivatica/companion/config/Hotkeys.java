@@ -21,6 +21,8 @@ public class Hotkeys
     public static final ConfigHotkey PREVIOUS_OUTPUT_REGION= new ConfigHotkey("previousOutputRegion","K,LEFT", KeybindSettings.RELEASE_EXCLUSIVE).apply(HOTKEYS_KEY);
     public static final ConfigHotkey CLEAR_OUTPUT_ZONE     = new ConfigHotkey("clearOutputZone",     "", KeybindSettings.RELEASE_EXCLUSIVE).apply(HOTKEYS_KEY);
     public static final ConfigHotkey SHOW_ZONES            = new ConfigHotkey("showZones",           "K,Z", KeybindSettings.RELEASE_EXCLUSIVE).apply(HOTKEYS_KEY);
+    public static final ConfigHotkey PREVIEW_DISTRIBUTION  = new ConfigHotkey("previewDistribution", "K,P", KeybindSettings.RELEASE_EXCLUSIVE).apply(HOTKEYS_KEY);
+    public static final ConfigHotkey EXECUTE_DISTRIBUTION  = new ConfigHotkey("executeDistribution", "K,D", KeybindSettings.RELEASE_EXCLUSIVE).apply(HOTKEYS_KEY);
 
     public static final List<ConfigHotkey> HOTKEY_LIST = ImmutableList.of(
             OPEN_CONFIG_GUI,
@@ -30,6 +32,8 @@ public class Hotkeys
             NEXT_OUTPUT_REGION,
             PREVIOUS_OUTPUT_REGION,
             CLEAR_OUTPUT_ZONE,
-            SHOW_ZONES
+            SHOW_ZONES,
+            PREVIEW_DISTRIBUTION,
+            EXECUTE_DISTRIBUTION
     );
 }
