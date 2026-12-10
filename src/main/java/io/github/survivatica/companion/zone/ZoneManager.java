@@ -58,6 +58,13 @@ public final class ZoneManager
         return INSTANCE;
     }
 
+    /** Region the next "assign output" goes to, if known (null until the outputs are first used). */
+    @Nullable
+    public String getCurrentRegion()
+    {
+        return this.currentRegion;
+    }
+
     @Nullable
     public ZoneData getData()
     {

@@ -13,7 +13,8 @@
 	"icon": "assets/survivatica/icon.png",
 	"environment": "client",
 	"entrypoints": {
-		"client": ["io.github.survivatica.companion.SurvivaticaCompanion"]
+		"client": ["io.github.survivatica.companion.SurvivaticaCompanion"],
+		"modmenu": ["io.github.survivatica.companion.compat.ModMenuImpl"]
 	},
 	"mixins": ["survivatica.mixins.json"],
 	"depends": {

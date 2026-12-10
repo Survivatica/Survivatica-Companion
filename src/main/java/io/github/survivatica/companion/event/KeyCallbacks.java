@@ -1,7 +1,9 @@
 package io.github.survivatica.companion.event;
 
 import fi.dy.masa.malilib.gui.GuiBase;
+import fi.dy.masa.malilib.hotkeys.KeyCallbackToggleBooleanConfigWithMessage;
 
+import io.github.survivatica.companion.config.Configs;
 import io.github.survivatica.companion.config.Hotkeys;
 import io.github.survivatica.companion.distribution.DistributionController;
 import io.github.survivatica.companion.gui.GuiConfigs;
@@ -19,6 +21,8 @@ public final class KeyCallbacks
             GuiBase.openGui(new GuiConfigs());
             return true;
         });
+
+        Configs.Rendering.RENDER_ZONES.getKeybind().setCallback(new KeyCallbackToggleBooleanConfigWithMessage(Configs.Rendering.RENDER_ZONES));
 
         ZoneManager zones = ZoneManager.getInstance();
         Hotkeys.SET_STORAGE_ZONE.getKeybind().setCallback((action, key) -> zones.setStorageFromSelection());
