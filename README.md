@@ -9,7 +9,7 @@ Le besoin et les choix techniques sont dans [CADRAGE.md](CADRAGE.md), et le work
 
 ## Versions et dépendances
 
-Il y a un jar par version de Minecraft, sur la page [Releases](https://github.com/Survivatica/Survivatica-mod/releases) : 1.21–1.21.1, 1.21.2–1.21.3, 1.21.4, 1.21.5, 1.21.6–1.21.8, 1.21.9–1.21.10 et 1.21.11. Il faut aussi **Fabric API**, **MaLiLib** et **Litematica** pour la même version. Les versions minimales sont indiquées dans les notes de release.
+Il y a un jar par version de Minecraft, sur la page [Releases](https://github.com/Survivatica/Survivatica-Companion/releases) : 1.21–1.21.1, 1.21.2–1.21.3, 1.21.4, 1.21.5, 1.21.6–1.21.8, 1.21.9–1.21.10 et 1.21.11. Il faut aussi **Fabric API**, **MaLiLib** et **Litematica** pour la même version. Les versions minimales sont indiquées dans les notes de release.
 
 ## Développement
 

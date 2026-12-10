@@ -12,7 +12,7 @@ Mod Fabric **client** qui accompagne [Survivatica](https://github.com/Survivatic
 - **Liste de farm** : le contenu de ta zone de stockage, shulkers comprises, compte comme « disponible » dans la Material List de Litematica (disponible = inventaire + zone).
 - **Répartition** : les blocs de la zone d'entrée sont rangés instantanément dans des shulkers, par sous-région du schematic, dans les coffres de sortie. Aperçu \`K + P\`, exécution \`K + D\`.
 
-Mode d'emploi complet : [README](https://github.com/Survivatica/Survivatica-mod#readme).
+Mode d'emploi complet : [README](https://github.com/Survivatica/Survivatica-Companion#readme).
 
 ## Téléchargement
 
