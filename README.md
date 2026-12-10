@@ -1,39 +1,33 @@
 # Survivatica Companion
 
-Mod Fabric (client, Minecraft **1.21.11**) qui accompagne [Survivatica](https://github.com/Survivatica/Survivatica) en survie.
+Mod Fabric (client, Minecraft **1.21 à 1.21.11**) qui accompagne [Survivatica](https://github.com/Survivatica/Survivatica) en survie.
 
 - **Liste de farm** : le contenu d'une zone de stockage (shulkers comprises) compte comme « disponible » dans la Material List de Litematica.
 - **Répartition** : les blocs farmés sont répartis instantanément dans des shulkers, par sous-région du schematic.
 
 Le besoin et les choix techniques sont dans [CADRAGE.md](CADRAGE.md), et le workflow git dans [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Dépendances
+## Versions et dépendances
 
-Il faut que ces mods soient installés :
-
-| Mod | Version |
-|---|---|
-| Fabric Loader | 0.20.1 ou plus récent |
-| Fabric API | 0.141.7+1.21.11 |
-| MaLiLib | 0.27.21 |
-| Litematica | 0.26.17 |
-
-MaLiLib et Litematica sont les builds de sakura-ryoko.
+Il y a un jar par version de Minecraft, sur la page [Releases](https://github.com/Survivatica/Survivatica-mod/releases) : 1.21–1.21.1, 1.21.2–1.21.3, 1.21.4, 1.21.5, 1.21.6–1.21.8, 1.21.9–1.21.10 et 1.21.11. Il faut aussi **Fabric API**, **MaLiLib** et **Litematica** pour la même version. Les versions minimales sont indiquées dans les notes de release.
 
 ## Développement
 
-Il faut un JDK 21.
+Il faut un JDK 21. La version de Minecraft se choisit avec `-Pmc=…` (un fichier par version dans `versions/`, 1.21.11 par défaut) :
 
 ```bash
-./gradlew build        # jar dans build/libs/ + tests unitaires
-./gradlew runClient    # client de dev avec MaLiLib et Litematica chargés
+./gradlew build                 # jar dans build/libs/ + tests unitaires
+./gradlew build -Pmc=1.21.8     # même chose pour une autre version
+./gradlew runClient             # client de dev avec MaLiLib et Litematica chargés
 ```
 
-Tests en jeu (Fabric client gametest) : ils créent un monde, utilisent les sélections et placements Litematica, puis vérifient le résultat. Sous Linux, on les lance dans un écran virtuel, sans fenêtre visible (paquet `xvfb`) :
+Tests en jeu (Fabric client gametest, à partir de 1.21.4) : ils créent un monde, utilisent les sélections et placements Litematica, puis vérifient le résultat. Sous Linux, on les lance dans un écran virtuel, sans fenêtre visible (paquet `xvfb`) :
 
 ```bash
 xvfb-run -a ./gradlew runClientGameTest
 ```
+
+**Ajouter une version de Minecraft** : copier un fichier de `versions/` et y mettre les versions de Fabric API, MaLiLib et Litematica correspondantes. La CI et la release la prennent en compte toutes seules.
 
 ## Utilisation (solo)
 

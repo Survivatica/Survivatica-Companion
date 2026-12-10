@@ -18,6 +18,7 @@ import fi.dy.masa.malilib.util.ItemType;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 
+import io.github.survivatica.companion.util.Dimensions;
 import io.github.survivatica.companion.SurvivaticaCompanion;
 import io.github.survivatica.companion.config.Configs;
 import io.github.survivatica.companion.zone.Zone;
@@ -160,7 +161,7 @@ public final class StorageScanner
     {
         for (ServerLevel level : server.getAllLevels())
         {
-            if (level.dimension().identifier().toString().equals(dimension))
+            if (Dimensions.id(level).equals(dimension))
             {
                 return level;
             }

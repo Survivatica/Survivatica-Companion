@@ -10,7 +10,8 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.jspecify.annotations.Nullable;
+import io.github.survivatica.companion.util.Dimensions;
+import io.github.survivatica.companion.util.Nullable;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -425,6 +426,6 @@ public final class ZoneManager
             }
         }
 
-        return new Zone(mc.level.dimension().identifier().toString(), boxes);
+        return new Zone(Dimensions.id(mc.level), boxes);
     }
 }

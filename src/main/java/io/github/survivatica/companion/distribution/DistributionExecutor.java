@@ -25,7 +25,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 
-import org.jspecify.annotations.Nullable;
+import io.github.survivatica.companion.util.Dimensions;
+import io.github.survivatica.companion.util.Nullable;
 
 import fi.dy.masa.malilib.util.ItemType;
 
@@ -426,7 +427,7 @@ public final class DistributionExecutor
 
         for (ServerLevel l : server.getAllLevels())
         {
-            if (l.dimension().identifier().toString().equals(zone.dimension())) level = l;
+            if (Dimensions.id(l).equals(zone.dimension())) level = l;
         }
 
         if (level == null)

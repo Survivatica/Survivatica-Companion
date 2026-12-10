@@ -5,7 +5,7 @@ import java.util.Map;
 
 import net.minecraft.world.item.Item;
 
-import org.jspecify.annotations.Nullable;
+import io.github.survivatica.companion.util.Nullable;
 
 import io.github.survivatica.companion.zone.Zone;
 

@@ -43,6 +43,11 @@ public class StorageClientGameTest implements FabricClientGameTest
         {
             world.getClientWorld().waitForChunksRender();
 
+            // Away from spawn: spawn chunks stay loaded forever on some versions, and the test unloads the storage
+            world.getServer().runCommand("tp @a ~320 ~ ~320");
+            context.waitTicks(20);
+            world.getClientWorld().waitForChunksRender();
+
             // Build the storage next to the player
             BlockPos base = world.getServer().computeOnServer(server -> {
                 ServerLevel level = server.overworld();

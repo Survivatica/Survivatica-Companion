@@ -1,6 +1,6 @@
 package io.github.survivatica.companion.event;
 
-import org.jspecify.annotations.Nullable;
+import io.github.survivatica.companion.util.Nullable;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;

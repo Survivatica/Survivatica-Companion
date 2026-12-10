@@ -223,6 +223,7 @@ public class DistributionClientGameTest implements FabricClientGameTest
 
     private static String id(ItemStack stack)
     {
-        return stack.getItem().builtInRegistryHolder().key().identifier().getPath();
+        String name = stack.getItem().builtInRegistryHolder().getRegisteredName();
+        return name.substring(name.indexOf(':') + 1);
     }
 }

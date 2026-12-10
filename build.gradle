@@ -2,30 +2,43 @@ plugins {
 	id 'fabric-loom' version "${loom_version}"
 }
 
-version = project.mod_version
+// ---------------------------------------------------------------- Minecraft version
+// Everything that depends on the Minecraft version lives in versions/<mc>.properties.
+def mcVersion = project.property('mc').toString()
+def versionFile = file("versions/${mcVersion}.properties")
+if (!versionFile.exists()) {
+	throw new GradleException("Unknown Minecraft version '${mcVersion}': no ${versionFile}")
+}
+def mcProps = new Properties()
+versionFile.withInputStream { mcProps.load(it) }
+def clientGametests = mcProps.client_gametests.toBoolean()
+
+version = "${project.mod_version}+mc${mcVersion}"
 group = project.maven_group
 
 base {
 	archivesName = project.archives_base_name
 }
 
-fabricApi {
-	// In-game tests: source set "gametest", task runClientGameTest (run it under xvfb-run on Linux)
-	configureTests {
-		createSourceSet = true
-		modId = "survivatica-gametest"
-		enableGameTests = false
-		enableClientGameTests = true
-		eula = true
-		clearRunDirectory = true
+if (clientGametests) {
+	fabricApi {
+		// In-game tests: source set "gametest", task runClientGameTest (run it under xvfb-run on Linux)
+		configureTests {
+			createSourceSet = true
+			modId = "survivatica-gametest"
+			enableGameTests = false
+			enableClientGameTests = true
+			eula = true
+			clearRunDirectory = true
+		}
 	}
-}
 
-loom {
-	runs {
-		clientGameTest {
-			// Long teleports (chunk unload tests) trip the gametest network synchronizer
-			vmArg '-Dfabric.client.gametest.disableNetworkSynchronizer=true'
+	loom {
+		runs {
+			clientGameTest {
+				// Long teleports (chunk unload tests) trip the gametest network synchronizer
+				vmArg '-Dfabric.client.gametest.disableNetworkSynchronizer=true'
+			}
 		}
 	}
 }
@@ -38,15 +51,15 @@ repositories {
 }
 
 dependencies {
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	minecraft "com.mojang:minecraft:${mcProps.minecraft_version}"
 	mappings loom.officialMojangMappings()
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
 	// Required at runtime by MaLiLib (networking, resource loader).
-	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${mcProps.fabric_api_version}"
 
-	modImplementation "fi.dy.masa.malilib:malilib-fabric-${project.minecraft_version}:${project.malilib_version}"
-	modImplementation "fi.dy.masa.litematica:litematica-fabric-${project.minecraft_version}:${project.litematica_version}"
+	modImplementation "fi.dy.masa.malilib:malilib-fabric-${mcProps.minecraft_version}:${mcProps.malilib_version}"
+	modImplementation "fi.dy.masa.litematica:litematica-fabric-${mcProps.minecraft_version}:${mcProps.litematica_version}"
 
 	// Unit tests of the pure logic (no Minecraft runtime)
 	testImplementation platform("org.junit:junit-bom:${project.junit_version}")
@@ -60,11 +73,11 @@ test {
 
 processResources {
 	def props = [
-		version          : project.version,
-		minecraft_version: project.minecraft_version,
-		loader_version   : project.loader_version,
-		malilib_version  : project.malilib_version,
-		litematica_version: project.litematica_version,
+		version           : project.version,
+		minecraft_range   : mcProps.minecraft_range,
+		loader_version    : project.loader_version,
+		malilib_version   : mcProps.malilib_version,
+		litematica_version: mcProps.litematica_version,
 	]
 	inputs.properties props
 
@@ -90,5 +103,18 @@ jar {
 
 	from('LICENSE') {
 		rename { "${it}_${projectName}" }
+	}
+}
+
+// Prints the supported versions as JSON, for the CI matrix
+tasks.register('printVersions') {
+	def names = fileTree('versions').include('*.properties').files*.name.collect { it - '.properties' }.sort { a, b ->
+		def pa = a.tokenize('.')*.toInteger(); def pb = b.tokenize('.')*.toInteger()
+		def n = [pa.size(), pb.size()].max()
+		for (int i = 0; i < n; i++) { def c = (pa[i] ?: 0) <=> (pb[i] ?: 0); if (c != 0) return c }
+		0
+	}
+	doLast {
+		println groovy.json.JsonOutput.toJson(names)
 	}
 }

@@ -4,7 +4,7 @@ import java.util.List;
 
 import net.minecraft.world.item.Item;
 
-import org.jspecify.annotations.Nullable;
+import io.github.survivatica.companion.util.Nullable;
 
 import io.github.survivatica.companion.distribution.DistributionPlanner.Plan;
 import io.github.survivatica.companion.distribution.DistributionPlanner.Problem;
