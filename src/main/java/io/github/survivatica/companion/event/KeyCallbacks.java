@@ -34,5 +34,6 @@ public final class KeyCallbacks
         Hotkeys.SHOW_ZONES.getKeybind().setCallback((action, key) -> zones.showSummary());
         Hotkeys.PREVIEW_DISTRIBUTION.getKeybind().setCallback((action, key) -> DistributionController.INSTANCE.preview());
         Hotkeys.EXECUTE_DISTRIBUTION.getKeybind().setCallback((action, key) -> DistributionController.INSTANCE.execute());
+        Hotkeys.UNDO_DISTRIBUTION.getKeybind().setCallback((action, key) -> DistributionController.INSTANCE.undo());
     }
 }

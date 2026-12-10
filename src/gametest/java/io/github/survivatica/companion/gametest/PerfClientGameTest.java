@@ -135,6 +135,10 @@ public class PerfClientGameTest implements FabricClientGameTest
             });
             roundTrip(context);
 
+            BlockPos[] inputs = new BlockPos[inputChests];
+            for (int c = 0; c < inputChests; c++) inputs[c] = base.offset(c * 2, 0, 0);
+            Map<String, Long> inputBefore = world.getServer().computeOnServer(server -> deep(server.overworld(), inputs));
+
             long buildStart = System.nanoTime();
             context.runOnClient(mc -> Objects.requireNonNull(DistributionController.INSTANCE.buildRequest(), "request"));
             long buildMillis = (System.nanoTime() - buildStart) / 1_000_000;
@@ -159,6 +163,7 @@ public class PerfClientGameTest implements FabricClientGameTest
                     REGIONS, buildMillis, preview.millis(), previewRoundTrip, done.millis(), executeRoundTrip);
             check(done.millis() < MAX_SERVER_MILLIS, "execution took " + done.millis() + " ms on the server thread");
 
+
             world.getServer().runOnServer(server -> {
                 ServerLevel level = server.overworld();
 
@@ -170,11 +175,16 @@ public class PerfClientGameTest implements FabricClientGameTest
                     checkEquals(expected, deep(level, output(base, r)), "output of Region_" + (r + 1));
                 }
 
-                BlockPos[] inputs = new BlockPos[inputChests];
-                for (int c = 0; c < inputChests; c++) inputs[c] = base.offset(c * 2, 0, 0);
                 long boxesLeft = (long) made[1] - (long) REGIONS * BOXES_PER_REGION;
                 checkEquals(Map.of("#boxes", boxesLeft), deep(level, inputs), "input after: only the unused empty boxes");
             });
+
+            // Undo the whole build: the input is back as it was
+            long undoStart = System.nanoTime();
+            checkEquals("done", DistributionClientGameTest.undo(context), "undo of 1,000,000 blocks");
+            SurvivaticaMod.LOGGER.info("Perf: undo of 1,000,000 blocks: {} ms round trip", (System.nanoTime() - undoStart) / 1_000_000);
+            checkEquals(inputBefore, world.getServer().computeOnServer(server -> deep(server.overworld(), inputs)), "input after undo");
+            world.getServer().runOnServer(server -> checkEquals(Map.of(), deep(server.overworld(), output(base, 0)), "output of Region_1 after undo"));
         }
     }
 

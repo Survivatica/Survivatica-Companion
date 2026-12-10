@@ -115,6 +115,12 @@ public final class ClientNet
                 StorageTotals.set(totals);
             }
             case Msg.REPORT -> DistributionController.INSTANCE.onReport(ReportJson.read(body));
+            case Msg.UNDONE ->
+            {
+                List<Object> args = new java.util.ArrayList<>();
+                for (JsonElement arg : body.getAsJsonArray("args")) args.add(arg.getAsJsonPrimitive().isNumber() ? arg.getAsLong() : arg.getAsString());
+                DistributionController.INSTANCE.onUndone(body.get("ok").getAsBoolean(), body.get("key").getAsString(), args.toArray());
+            }
             case Msg.NOTICE ->
             {
                 List<Object> args = new java.util.ArrayList<>();

@@ -28,6 +28,7 @@ import io.github.survivatica.companion.distribution.DistributionReport;
 import io.github.survivatica.companion.distribution.DistributionRequest;
 import io.github.survivatica.companion.distribution.DistributionRequest.RegionRequest;
 import io.github.survivatica.companion.distribution.ReportJson;
+import io.github.survivatica.companion.distribution.UndoRecord;
 import io.github.survivatica.companion.net.Msg;
 import io.github.survivatica.companion.net.Payloads;
 import io.github.survivatica.companion.net.Wire;
@@ -56,6 +57,8 @@ public final class CompanionServer
     private final ZoneStore zones;
     private final StorageService storage;
     private final Map<UUID, Wire.Assembler> assemblers = new HashMap<>();
+    /** Last distribution of each player, to undo it (kept while the server runs, across reconnections). */
+    private final Map<UUID, UndoRecord> undos = new HashMap<>();
     /** Players whose client has this mod (they said hello). */
     private final Set<UUID> clients = new HashSet<>();
 
@@ -219,6 +222,7 @@ public final class CompanionServer
                 this.zones.save(player.getUUID());
             }
             case Msg.DISTRIBUTE -> this.distribute(player, body);
+            case Msg.UNDO -> this.undo(player);
             default -> SurvivaticaMod.LOGGER.warn("Unknown message '{}' from {}", kind, player.getName().getString());
         }
     }
@@ -379,11 +383,68 @@ public final class CompanionServer
 
             if (report.executed())
             {
+                UndoRecord undo = DistributionExecutor.takeLastUndo();
+                if (undo != null) this.undos.put(player.getUUID(), undo);
+
                 SurvivaticaMod.LOGGER.info("{} distributed '{}' ({} regions) in {} ms", player.getName().getString(), placement, regions.size(), report.millis());
             }
         }
 
         this.send(player, Msg.REPORT, ReportJson.write(report));
+    }
+
+    private void undo(ServerPlayer player)
+    {
+        UndoRecord undo = this.undos.get(player.getUUID());
+        String key;
+        Object[] args = {};
+
+        if (!Compat.hasPermission(player, this.config.requiredPermissionLevel))
+        {
+            key = "permission";
+            args = new Object[] { this.config.requiredPermissionLevel };
+        }
+        else if (undo == null)
+        {
+            key = "nothing";
+        }
+        else if (!this.isNear(player, undo))
+        {
+            key = "too_far";
+            args = new Object[] { this.config.maxDistance };
+        }
+        else
+        {
+            ServerLevel level = this.level(undo.dimension());
+            UndoRecord.Result result = level != null ? undo.undo(level) : UndoRecord.Result.NOT_LOADED;
+            key = switch (result)
+            {
+                case DONE -> "done";
+                case NOT_LOADED -> "not_loaded";
+                case CHANGED -> "changed";
+            };
+
+            if (result == UndoRecord.Result.DONE)
+            {
+                this.undos.remove(player.getUUID());
+                this.storage.scan(player);
+                SurvivaticaMod.LOGGER.info("{} undid the distribution of '{}' ({} containers)", player.getName().getString(), undo.placementName(), undo.entries().size());
+            }
+        }
+
+        JsonObject body = new JsonObject();
+        body.addProperty("ok", key.equals("done"));
+        body.addProperty("key", key);
+        body.add("args", ReportJson.writeProblems(List.of(new Problem(key, args))).get(0).getAsJsonObject().get("args"));
+        this.send(player, Msg.UNDONE, body);
+    }
+
+    /** The player is in the undo's dimension and near every container it touches. */
+    private boolean isNear(ServerPlayer player, UndoRecord undo)
+    {
+        List<ZoneBox> boxes = new ArrayList<>();
+        for (UndoRecord.Entry e : undo.entries()) boxes.add(ZoneBox.of(e.pos().getX(), e.pos().getY(), e.pos().getZ(), e.pos().getX(), e.pos().getY(), e.pos().getZ()));
+        return boxes.isEmpty() || this.isNear(player, new Zone(undo.dimension(), boxes));
     }
 
     private static DistributionReport refused(String placement, Problem problem)

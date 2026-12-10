@@ -50,8 +50,22 @@ public final class DistributionExecutor
     {
     }
 
+    /** Undo data of the last execution of {@link #run} on this thread, taken by the caller right after it. */
+    @Nullable
+    private static UndoRecord lastUndo;
+
+    /** Takes (and clears) the undo data of the last successful execution. Server thread. */
+    @Nullable
+    public static UndoRecord takeLastUndo()
+    {
+        UndoRecord undo = lastUndo;
+        lastUndo = null;
+        return undo;
+    }
+
     public static DistributionReport run(MinecraftServer server, DistributionRequest request, boolean execute, int expectedFingerprint)
     {
+        lastUndo = null;
         List<Problem> problems = new ArrayList<>();
 
         if (request.input() == null)
@@ -237,6 +251,26 @@ public final class DistributionExecutor
             problems.add(new Problem("conservation_failed"));
             return new DistributionReport(request.placementName(), plan, problems, false, fingerprint, otherCounts, 0);
         }
+
+        // Keep what is needed to undo: contents before and after, copied
+        List<UndoRecord.Entry> undo = new ArrayList<>();
+
+        for (Map.Entry<BlockEntity, ItemStack[]> e : after.entrySet())
+        {
+            Container container = (Container) e.getKey();
+            ItemStack[] old = new ItemStack[container.getContainerSize()];
+            ItemStack[] written = new ItemStack[old.length];
+
+            for (int slot = 0; slot < old.length; slot++)
+            {
+                old[slot] = container.getItem(slot).copy();
+                written[slot] = e.getValue()[slot].copy();
+            }
+
+            undo.add(new UndoRecord.Entry(e.getKey().getBlockPos().immutable(), old, written));
+        }
+
+        lastUndo = new UndoRecord(request.input().dimension(), request.placementName(), System.currentTimeMillis(), List.copyOf(undo));
 
         // Write
         for (Map.Entry<BlockEntity, ItemStack[]> e : after.entrySet())

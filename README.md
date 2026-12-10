@@ -58,7 +58,7 @@ Le test de performance (`PerfClientGameTest`) répartit un build d'**1 000 000 d
 Le test de démarrage serveur lance un vrai serveur Fabric avec seulement Fabric API et le jar, pour vérifier que le mod tourne sans MaLiLib ni Litematica :
 
 ```bash
-scripts/server-smoke.sh 1.21.11 build/libs/survivatica-companion-0.1.0+mc1.21.11.jar
+scripts/server-smoke.sh 1.21.11 "$(ls build/libs/*+mc1.21.11.jar | grep -v sources)"
 ```
 
 **Ajouter une version de Minecraft** : copier un fichier de `versions/` et y mettre les versions de Fabric API, MaLiLib, Litematica et Mod Menu correspondantes, ainsi que le dossier `compat` qui correspond (`src/compat/`). La CI et la release la prennent en compte toutes seules.
@@ -79,6 +79,7 @@ Les zones se définissent avec la **sélection d'aire de Litematica**. Toutes le
 | `K + Z` | **Écran des zones** : stockage, entrée, sortie de chaque région |
 | `K + P` | **Écran de répartition** avec un aperçu (rien n'est déplacé) |
 | `K + D` | **Lancer** la répartition affichée par l'aperçu |
+| `K + U` | **Annuler** la dernière répartition |
 
 ### Écrans et messages
 
@@ -116,6 +117,10 @@ Une fois la zone de stockage définie (`K + S`), son contenu est relu **toutes l
 2. Assigne une **sortie** (coffres ou barils) à chaque sous-région (`K + O`).
 3. `K + P` ouvre l'**écran de répartition**. En haut, il affiche des totaux : régions, shulkers utilisées sur celles disponibles, items manquants, surplus. Dessous, chaque région a une carte : une couleur (vert = complète, orange = il manque des items, rouge = pas de sortie ou sortie trop petite), une barre de progression, ses shulkers et les icônes des items qui manquent (le survol montre le nom et la quantité). Les items jamais répartis (renommés, abîmés…) apparaissent en bas.
 4. Le bouton **Répartir** (ou `K + D`), dans les 2 minutes et si rien n'a changé entre-temps, exécute la répartition **instantanément**.
+5. **Annuler** : le bouton **Annuler** (ou `K + U`) remet les coffres d'entrée et de sortie exactement comme avant la dernière répartition. Le serveur garde une copie de leur contenu juste avant l'écriture.
+   - **Annulation refusée** si un de ces coffres a changé depuis, par exemple une shulker prise. Rien n'est alors modifié : sinon des items seraient créés ou perdus.
+   - **Une seule annulation**, celle de la dernière répartition.
+   - **Durée de conservation** : la copie est gardée tant que le serveur tourne, même si on se déconnecte. Elle est perdue au redémarrage du serveur ou du monde solo.
 
 Les règles appliquées :
 - **Demande** : pour chaque sous-région, c'est la Material List de Litematica de cette région.

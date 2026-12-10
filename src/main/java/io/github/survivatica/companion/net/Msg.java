@@ -13,6 +13,9 @@ public final class Msg
     /** {execute, fingerprint, placement, regions: [{name, demand: {item: count}}]} */
     public static final String DISTRIBUTE = "distribute";
 
+    /** {} undo the last distribution of this player */
+    public static final String UNDO = "undo";
+
     // server -> client
     /** The player's zones (ZoneJson). */
     public static final String ZONES = "zones";
@@ -20,6 +23,8 @@ public final class Msg
     public static final String STORAGE = "storage";
     /** A distribution report (ReportJson). */
     public static final String REPORT = "report";
+    /** {ok, key, args: []} answer to UNDO */
+    public static final String UNDONE = "undone";
     /** {key, args: [], error} a message to show. */
     public static final String NOTICE = "notice";
 
