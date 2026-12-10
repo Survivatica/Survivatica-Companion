@@ -2,6 +2,7 @@ package io.github.survivatica.companion;
 
 import fi.dy.masa.malilib.config.ConfigManager;
 import fi.dy.masa.malilib.event.InputEventHandler;
+import fi.dy.masa.malilib.event.WorldLoadHandler;
 import fi.dy.masa.malilib.interfaces.IInitializationHandler;
 import fi.dy.masa.malilib.registry.Registry;
 import fi.dy.masa.malilib.util.data.ModInfo;
@@ -9,6 +10,7 @@ import fi.dy.masa.malilib.util.data.ModInfo;
 import io.github.survivatica.companion.config.Configs;
 import io.github.survivatica.companion.event.InputHandler;
 import io.github.survivatica.companion.event.KeyCallbacks;
+import io.github.survivatica.companion.event.WorldLoadListener;
 import io.github.survivatica.companion.gui.GuiConfigs;
 
 public class InitHandler implements IInitializationHandler
@@ -22,6 +24,8 @@ public class InitHandler implements IInitializationHandler
 
         InputEventHandler.getKeybindManager().registerKeybindProvider(InputHandler.getInstance());
         KeyCallbacks.init();
+
+        WorldLoadHandler.getInstance().registerWorldLoadPostHandler(new WorldLoadListener());
 
         SurvivaticaCompanion.LOGGER.info("{} {} initialized", Reference.MOD_NAME, Reference.MOD_VERSION);
     }

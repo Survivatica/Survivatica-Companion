@@ -4,6 +4,7 @@ import fi.dy.masa.malilib.gui.GuiBase;
 
 import io.github.survivatica.companion.config.Hotkeys;
 import io.github.survivatica.companion.gui.GuiConfigs;
+import io.github.survivatica.companion.zone.ZoneManager;
 
 public final class KeyCallbacks
 {
@@ -17,5 +18,14 @@ public final class KeyCallbacks
             GuiBase.openGui(new GuiConfigs());
             return true;
         });
+
+        ZoneManager zones = ZoneManager.getInstance();
+        Hotkeys.SET_STORAGE_ZONE.getKeybind().setCallback((action, key) -> zones.setStorageFromSelection());
+        Hotkeys.SET_INPUT_ZONE.getKeybind().setCallback((action, key) -> zones.setInputFromSelection());
+        Hotkeys.ASSIGN_OUTPUT_ZONE.getKeybind().setCallback((action, key) -> zones.assignOutputFromSelection());
+        Hotkeys.NEXT_OUTPUT_REGION.getKeybind().setCallback((action, key) -> zones.stepRegion(1));
+        Hotkeys.PREVIOUS_OUTPUT_REGION.getKeybind().setCallback((action, key) -> zones.stepRegion(-1));
+        Hotkeys.CLEAR_OUTPUT_ZONE.getKeybind().setCallback((action, key) -> zones.clearCurrentOutput());
+        Hotkeys.SHOW_ZONES.getKeybind().setCallback((action, key) -> zones.showSummary());
     }
 }

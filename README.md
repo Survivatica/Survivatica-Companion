@@ -29,4 +29,18 @@ Il faut un JDK 21.
 ./gradlew runClient    # client de dev avec MaLiLib et Litematica chargés
 ```
 
-En jeu, le raccourci par défaut `K + C` ouvre la configuration.
+## Utilisation (solo)
+
+Les zones se définissent avec la **sélection d'aire de Litematica**. Toutes les boîtes de la sélection courante sont prises, et une zone peut donc couvrir plusieurs pièces. Les zones sont enregistrées dans la sauvegarde du monde, dans `survivatica/zones.json`.
+
+| Raccourci | Action |
+|---|---|
+| `K + C` | Ouvrir la configuration (tous les raccourcis s'y changent) |
+| `K + S` | Sélection courante → **zone de stockage** |
+| `K + I` | Sélection courante → **zone d'entrée** |
+| `K + O` | Sélection courante → **sortie de la région courante**, puis passage à la région suivante non assignée |
+| `K + →` / `K + ←` | Région suivante / précédente, pour en réassigner une |
+| *(non défini par défaut)* | Effacer la sortie de la région courante |
+| `K + Z` | Résumé des zones |
+
+Les régions sont les sous-régions du **placement Litematica sélectionné**, prises dans l'ordre de construction : `Region_01`, `Region_02`…, avec un tri naturel des numéros.
