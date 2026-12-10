@@ -1,11 +1,13 @@
 name: CI
 
 # Tests and build for every supported Minecraft version (versions/*.properties).
+# Not run for PRs into main: their head is a dev commit already tested by the push on dev
+# (GitHub shows those checks on the PR), and the release reuses its jars.
 on:
   push:
     branches: [dev]
   pull_request:
-    branches: [dev, main]
+    branches: [dev]
   workflow_dispatch:
 
 permissions:

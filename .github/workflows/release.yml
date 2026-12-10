@@ -1,7 +1,8 @@
 name: Release
 
-# On every push to main: build every Minecraft version and publish a GitHub release
-# v<mod_version> with one jar per version. Skipped if that release already exists
+# On every push to main: publish GitHub release v<mod_version> with one jar per Minecraft version.
+# The jars are the ones the CI already built and tested for the merged dev commit; they are rebuilt
+# only if that CI run cannot be found (e.g. squash merge). Skipped if the release already exists
 # (bump mod_version in gradle.properties to release again).
 on:
   push:
@@ -10,21 +11,25 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: release
   cancel-in-progress: false
 
 jobs:
-  versions:
-    name: Version and Minecraft versions
+  prepare:
+    name: Version and jars
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.list.outputs.matrix }}
       version: ${{ steps.version.outputs.version }}
       exists: ${{ steps.version.outputs.exists }}
+      ci_run: ${{ steps.ci.outputs.run }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
       - id: list
         run: echo "matrix=$(ls versions/*.properties | xargs -n1 basename | sed 's/\.properties$//' | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
       - id: version
@@ -39,16 +44,32 @@ jobs:
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
+      - id: ci
+        name: Find the CI run of the merged commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Merge commit: the dev side is the second parent. Fast-forward: the commit itself.
+          sha=$(git rev-parse HEAD^2 2>/dev/null || git rev-parse HEAD)
+          # (filter the conclusion with jq: gh's --status does not combine with --commit)
+          run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$sha" --limit 20 \
+                --json databaseId,conclusion --jq '[.[] | select(.conclusion == "success")][0].databaseId // empty')
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          if [ -n "$run" ]; then
+            echo "::notice::Reusing the jars of CI run $run (commit ${sha:0:7})"
+          else
+            echo "::notice::No successful CI run for ${sha:0:7}: building the jars"
+          fi
 
   build:
     name: MC ${{ matrix.mc }}
-    needs: versions
-    if: needs.versions.outputs.exists == 'false'
+    needs: prepare
+    if: needs.prepare.outputs.exists == 'false' && needs.prepare.outputs.ci_run == ''
     runs-on: ubuntu-latest
     strategy:
       fail-fast: true
       matrix:
-        mc: ${{ fromJson(needs.versions.outputs.matrix) }}
+        mc: ${{ fromJson(needs.prepare.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -67,22 +88,41 @@ jobs:
           if-no-files-found: error
 
   release:
-    name: Publish v${{ needs.versions.outputs.version }}
-    needs: [versions, build]
+    name: Publish v${{ needs.prepare.outputs.version }}
+    needs: [prepare, build]
+    if: always() && needs.prepare.outputs.exists == 'false' && (needs.build.result == 'success' || needs.build.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v5
+
+      - name: Jars from the CI run
+        if: needs.prepare.outputs.ci_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "${{ needs.prepare.outputs.ci_run }}" --repo "$GITHUB_REPOSITORY" --pattern 'jar-*' --dir artifacts
+
+      - name: Jars built above
+        if: needs.prepare.outputs.ci_run == ''
+        uses: actions/download-artifact@v5
         with:
           pattern: jar-*
-          merge-multiple: true
-          path: dist
+          path: artifacts
+
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.versions.outputs.version }}
+          VERSION: ${{ needs.prepare.outputs.version }}
         run: |
+          mkdir -p dist
+          find artifacts -name "*+mc*.jar" ! -name "*-sources.jar" -exec cp {} dist/ \;
+          # The jars must carry this version and cover every versions/*.properties
+          expected=$(ls versions/*.properties | wc -l)
+          found=$(ls dist/survivatica-companion-"$VERSION"+mc*.jar | wc -l)
           ls -l dist
+          if [ "$found" != "$expected" ]; then
+            echo "::error::Expected $expected jars for $VERSION, found $found"
+            exit 1
+          fi
           scripts/release-notes.sh "$VERSION" > notes.md
           gh release create "v$VERSION" dist/*.jar \
             --repo "$GITHUB_REPOSITORY" \
