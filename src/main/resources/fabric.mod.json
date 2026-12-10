@@ -7,13 +7,14 @@
 	"authors": ["Survivatica"],
 	"contact": {
 		"homepage": "https://github.com/Survivatica/Survivatica",
-		"sources": "https://github.com/Survivatica/Survivatica-mod",
-		"issues": "https://github.com/Survivatica/Survivatica-mod/issues"
+		"sources": "https://github.com/Survivatica/Survivatica-Companion",
+		"issues": "https://github.com/Survivatica/Survivatica-Companion/issues"
 	},
 	"icon": "assets/survivatica/icon.png",
 	"environment": "client",
 	"entrypoints": {
-		"client": ["io.github.survivatica.companion.SurvivaticaCompanion"]
+		"client": ["io.github.survivatica.companion.SurvivaticaCompanion"],
+		"modmenu": ["io.github.survivatica.companion.compat.ModMenuImpl"]
 	},
 	"mixins": ["survivatica.mixins.json"],
 	"depends": {

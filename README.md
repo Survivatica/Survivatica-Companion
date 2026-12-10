@@ -9,7 +9,7 @@ Le besoin et les choix techniques sont dans [CADRAGE.md](CADRAGE.md), et le work
 
 ## Versions et dépendances
 
-Il y a un jar par version de Minecraft, sur la page [Releases](https://github.com/Survivatica/Survivatica-mod/releases) : 1.21–1.21.1, 1.21.2–1.21.3, 1.21.4, 1.21.5, 1.21.6–1.21.8, 1.21.9–1.21.10 et 1.21.11. Il faut aussi **Fabric API**, **MaLiLib** et **Litematica** pour la même version. Les versions minimales sont indiquées dans les notes de release.
+Il y a un jar par version de Minecraft, sur la page [Releases](https://github.com/Survivatica/Survivatica-Companion/releases) : 1.21–1.21.1, 1.21.2–1.21.3, 1.21.4, 1.21.5, 1.21.6–1.21.8, 1.21.9–1.21.10 et 1.21.11. Il faut aussi **Fabric API**, **MaLiLib** et **Litematica** pour la même version. Les versions minimales sont indiquées dans les notes de release.
 
 ## Développement
 
@@ -35,7 +35,8 @@ Les zones se définissent avec la **sélection d'aire de Litematica**. Toutes le
 
 | Raccourci | Action |
 |---|---|
-| `K + C` | Ouvrir la configuration (tous les raccourcis s'y changent) |
+| `K + C` | Ouvrir les paramètres (tous les raccourcis s'y changent) |
+| `K + R` | Afficher / masquer les zones dans le monde |
 | `K + S` | Sélection courante → **zone de stockage** |
 | `K + I` | Sélection courante → **zone d'entrée** |
 | `K + O` | Sélection courante → **sortie de la région courante**, puis passage à la région suivante non assignée |
@@ -44,6 +45,20 @@ Les zones se définissent avec la **sélection d'aire de Litematica**. Toutes le
 | `K + Z` | Résumé des zones |
 | `K + P` | **Aperçu** de la répartition (rien n'est déplacé) |
 | `K + D` | **Lancer** la répartition affichée par l'aperçu |
+
+### Affichage des zones
+
+Les zones sont dessinées dans le monde :
+- **Couleurs** : vert pour le stockage, bleu pour l'entrée, orange pour les sorties, jaune pour la **région courante** (celle que `K + O` assignera), rouge pour une sortie que le dernier aperçu (`K + P`) a jugée **trop petite**.
+- **Noms** : chacune porte son nom au-dessus (Stockage, Entrée, `Region_03`…).
+- **Réglages** : `K + R` masque ou réaffiche tout. Les couleurs, l'épaisseur des lignes, la taille des noms, la distance d'affichage et ce qui est dessiné se règlent dans les paramètres.
+
+### Paramètres
+
+Les paramètres ont quatre onglets : **Général**, **Affichage**, **Couleurs** et **Raccourcis**. On y accède de trois façons :
+- `K + C` ;
+- **Mod Menu**, avec le bouton « Configurer », si Mod Menu est installé ;
+- depuis **les options de Litematica** : le menu déroulant en haut à droite de tout écran de configuration MaLiLib permet de passer à *Survivatica Companion*.
 
 ### Liste de farm (zone de stockage)
 

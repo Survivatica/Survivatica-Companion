@@ -1,6 +1,8 @@
 package io.github.survivatica.companion.distribution;
 
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,6 +24,7 @@ import fi.dy.masa.litematica.materials.MaterialListUtils;
 import fi.dy.masa.litematica.schematic.placement.SchematicPlacement;
 import fi.dy.masa.litematica.schematic.placement.SubRegionPlacement;
 
+import io.github.survivatica.companion.config.Configs;
 import io.github.survivatica.companion.distribution.DistributionPlanner.Plan;
 import io.github.survivatica.companion.distribution.DistributionPlanner.Problem;
 import io.github.survivatica.companion.distribution.DistributionPlanner.RegionPlan;
@@ -40,8 +43,8 @@ public final class DistributionController
     public static final DistributionController INSTANCE = new DistributionController();
 
     private static final String MSG = "survivatica.distribution.";
-    private static final long PREVIEW_VALIDITY_MS = 120_000;
 
+    private volatile Set<String> regionsWithTooSmallOutput = Set.of();
     private int previewFingerprint;
     private long previewTime;
 
@@ -57,7 +60,7 @@ public final class DistributionController
 
     public boolean execute()
     {
-        if (this.previewTime == 0 || System.currentTimeMillis() - this.previewTime > PREVIEW_VALIDITY_MS)
+        if (this.previewTime == 0 || System.currentTimeMillis() - this.previewTime > Configs.Generic.PREVIEW_VALIDITY.getIntegerValue() * 1000L)
         {
             say(Component.translatable(MSG + "preview_first").withStyle(ChatFormatting.YELLOW));
             return true;
@@ -87,8 +90,26 @@ public final class DistributionController
         });
     }
 
+    /** Regions whose output was too small at the last preview or run (drawn in the warning color). */
+    public Set<String> getRegionsWithTooSmallOutput()
+    {
+        return this.regionsWithTooSmallOutput;
+    }
+
     private void onReport(DistributionReport report, boolean execute)
     {
+        Set<String> tooSmall = new HashSet<>();
+
+        for (Problem problem : report.problems())
+        {
+            if (problem.key().equals("output_too_small") && !problem.args().isEmpty())
+            {
+                tooSmall.add(String.valueOf(problem.args().get(0)));
+            }
+        }
+
+        this.regionsWithTooSmallOutput = Set.copyOf(tooSmall);
+
         if (!execute && report.ok())
         {
             this.previewFingerprint = report.fingerprint();

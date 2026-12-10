@@ -26,7 +26,7 @@ import io.github.survivatica.companion.zone.ZoneData;
 import io.github.survivatica.companion.zone.ZoneManager;
 
 /**
- * Reads the containers of the storage zone on the integrated server thread, once per second, and publishes
+ * Reads the containers of the storage zone on the integrated server thread (every second by default), and publishes
  * the item totals to {@link StorageTotals} (read by the material list mixin).
  * <p>
  * Counted: chests (trapped and copper included), barrels and placed shulker boxes, each block entity once,
@@ -37,8 +37,6 @@ public final class StorageScanner
 {
     public static final StorageScanner INSTANCE = new StorageScanner();
 
-    /** Ticks between two scans. */
-    private static final int INTERVAL = 20;
     /** Above this many chunks, unloaded chunks are not force-loaded (they count once visited). */
     private static final int MAX_FORCE_LOADED_CHUNKS = 64;
 
@@ -53,7 +51,7 @@ public final class StorageScanner
     /** Called at the end of every server tick. Only acts for the integrated server of this client. */
     public void onServerTick(MinecraftServer server)
     {
-        if (++this.ticks < INTERVAL || server != Minecraft.getInstance().getSingleplayerServer())
+        if (++this.ticks < Configs.Generic.STORAGE_SCAN_INTERVAL.getIntegerValue() || server != Minecraft.getInstance().getSingleplayerServer())
         {
             return;
         }

@@ -48,6 +48,8 @@ repositories {
 	maven { url = 'https://masa.dy.fi/maven/sakura-ryoko' }
 	// conditional-mixin, pulled in by MaLiLib and Litematica
 	maven { url = 'https://maven.fallenbreath.me/releases' }
+	// Mod Menu (optional integration)
+	maven { url = 'https://maven.terraformersmc.com/releases' }
 }
 
 dependencies {
@@ -60,6 +62,10 @@ dependencies {
 
 	modImplementation "fi.dy.masa.malilib:malilib-fabric-${mcProps.minecraft_version}:${mcProps.malilib_version}"
 	modImplementation "fi.dy.masa.litematica:litematica-fabric-${mcProps.minecraft_version}:${mcProps.litematica_version}"
+
+	// Optional: config screen from Mod Menu
+	modCompileOnly("com.terraformersmc:modmenu:${mcProps.mod_menu_version}") { transitive = false }
+	modLocalRuntime("com.terraformersmc:modmenu:${mcProps.mod_menu_version}") { transitive = false } // dev runs and tests
 
 	// Unit tests of the pure logic (no Minecraft runtime)
 	testImplementation platform("org.junit:junit-bom:${project.junit_version}")

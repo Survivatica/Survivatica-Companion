@@ -8,7 +8,8 @@
 		"fabric-client-gametest": [
 			"io.github.survivatica.companion.gametest.ZonesClientGameTest",
 			"io.github.survivatica.companion.gametest.StorageClientGameTest",
-			"io.github.survivatica.companion.gametest.DistributionClientGameTest"
+			"io.github.survivatica.companion.gametest.DistributionClientGameTest",
+			"io.github.survivatica.companion.gametest.UiClientGameTest"
 		]
 	},
 	"depends": {
