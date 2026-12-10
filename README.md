@@ -58,7 +58,7 @@ Le test de performance (`PerfClientGameTest`) répartit un build d'**1 000 000 d
 Le test de démarrage serveur lance un vrai serveur Fabric avec seulement Fabric API et le jar, pour vérifier que le mod tourne sans MaLiLib ni Litematica :
 
 ```bash
-scripts/server-smoke.sh 1.21.11 build/libs/survivatica-companion-0.1.0+mc1.21.11.jar
+scripts/server-smoke.sh 1.21.11 "$(ls build/libs/*+mc1.21.11.jar | grep -v sources)"
 ```
 
 **Ajouter une version de Minecraft** : copier un fichier de `versions/` et y mettre les versions de Fabric API, MaLiLib, Litematica et Mod Menu correspondantes, ainsi que le dossier `compat` qui correspond (`src/compat/`). La CI et la release la prennent en compte toutes seules.
