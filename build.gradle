@@ -21,6 +21,15 @@ fabricApi {
 	}
 }
 
+loom {
+	runs {
+		clientGameTest {
+			// Long teleports (chunk unload tests) trip the gametest network synchronizer
+			vmArg '-Dfabric.client.gametest.disableNetworkSynchronizer=true'
+		}
+	}
+}
+
 repositories {
 	// MaLiLib and Litematica for 1.21.x
 	maven { url = 'https://masa.dy.fi/maven/sakura-ryoko' }

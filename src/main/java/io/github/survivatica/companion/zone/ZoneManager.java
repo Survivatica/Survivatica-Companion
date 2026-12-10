@@ -43,7 +43,8 @@ public final class ZoneManager
     private static final String MSG = "survivatica.message.";
 
     @Nullable private Path file;
-    @Nullable private ZoneData data;
+    /** Read from the server thread by the storage scanner. */
+    @Nullable private volatile ZoneData data;
     /** Region the next "assign output" goes to. Not saved: recomputed as the first unassigned one. */
     @Nullable private String currentRegion;
 

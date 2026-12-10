@@ -5,7 +5,10 @@
 	"name": "Survivatica Companion in-game tests",
 	"environment": "client",
 	"entrypoints": {
-		"fabric-client-gametest": ["io.github.survivatica.companion.gametest.ZonesClientGameTest"]
+		"fabric-client-gametest": [
+			"io.github.survivatica.companion.gametest.ZonesClientGameTest",
+			"io.github.survivatica.companion.gametest.StorageClientGameTest"
+		]
 	},
 	"depends": {
 		"survivatica": "*"

@@ -11,8 +11,8 @@ public class ZoneData
 {
     public static final int FORMAT_VERSION = 1;
 
-    private Zone storage;
-    private Zone input;
+    private volatile Zone storage; // read by the storage scanner (server thread)
+    private volatile Zone input;
     /** Name of the Litematica placement the outputs were assigned for (informative). */
     private String placementName;
     private final Map<String, Zone> outputs = new TreeMap<>(RegionOrder.NATURAL);

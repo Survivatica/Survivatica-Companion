@@ -7,6 +7,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 
 import fi.dy.masa.malilib.interfaces.IWorldLoadListener;
 
+import io.github.survivatica.companion.storage.StorageTotals;
 import io.github.survivatica.companion.zone.ZoneManager;
 
 public class WorldLoadListener implements IWorldLoadListener
@@ -15,5 +16,10 @@ public class WorldLoadListener implements IWorldLoadListener
     public void onWorldLoadPost(@Nullable ClientLevel worldBefore, @Nullable ClientLevel worldAfter, Minecraft mc)
     {
         ZoneManager.getInstance().onWorldChanged(mc);
+
+        if (worldAfter == null)
+        {
+            StorageTotals.clear();
+        }
     }
 }

@@ -18,14 +18,14 @@ import fi.dy.masa.litematica.schematic.LitematicaSchematic;
 import fi.dy.masa.litematica.schematic.placement.SchematicPlacement;
 import fi.dy.masa.litematica.selection.AreaSelection;
 import fi.dy.masa.litematica.selection.Box;
-import fi.dy.masa.litematica.selection.SelectionManager;
-import fi.dy.masa.litematica.selection.SelectionMode;
 
 import io.github.survivatica.companion.zone.Zone;
 import io.github.survivatica.companion.zone.ZoneBox;
 import io.github.survivatica.companion.zone.ZoneData;
 import io.github.survivatica.companion.zone.ZoneJson;
 import io.github.survivatica.companion.zone.ZoneManager;
+
+import static io.github.survivatica.companion.gametest.TestUtil.*;
 
 /**
  * End to end: zones are defined from Litematica selections, outputs chain through the sub-regions of a
@@ -129,47 +129,8 @@ public class ZonesClientGameTest implements FabricClientGameTest
         }
     }
 
-    private static void select(Box... boxes)
-    {
-        SelectionManager sm = DataManager.getSelectionManager();
-
-        if (sm.getSelectionMode() != SelectionMode.NORMAL)
-        {
-            sm.switchSelectionMode();
-        }
-
-        if (sm.getCurrentSelection() == null)
-        {
-            sm.createNewSelection(DataManager.getAreaSelectionsBaseDirectory(), "gametest");
-        }
-
-        AreaSelection selection = Objects.requireNonNull(sm.getCurrentSelection(), "selection");
-        selection.removeAllSubRegionBoxes();
-
-        for (Box box : boxes)
-        {
-            selection.addSubRegionBox(box, false);
-        }
-    }
-
     private static Zone zone(ZoneBox... boxes)
     {
         return new Zone(DIM, List.of(boxes));
-    }
-
-    private static void check(boolean condition, String message)
-    {
-        if (!condition)
-        {
-            throw new AssertionError(message);
-        }
-    }
-
-    private static void checkEquals(Object expected, Object actual, String what)
-    {
-        if (!Objects.equals(expected, actual))
-        {
-            throw new AssertionError(what + ": expected " + expected + " but was " + actual);
-        }
     }
 }
