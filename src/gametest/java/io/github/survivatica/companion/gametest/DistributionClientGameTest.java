@@ -118,11 +118,18 @@ public class DistributionClientGameTest implements FabricClientGameTest
             checkEquals(3, preview.plan().leftoverStacks(), "leftover stacks (70 stone + pickaxe)");
             checkEquals(Map.of(Items.DIAMOND_PICKAXE, 1L), preview.others(), "items never distributed, reported");
             checkEquals(inputBefore, world.getServer().computeOnServer(s -> deep(s.overworld(), base, base.offset(2, 0, 0))), "input untouched after the preview");
-            context.runOnClient(mc -> DistributionController.describe(preview)); // text builds without error
+            context.setScreen(io.github.survivatica.companion.gui.DistributionScreen::new);
+            context.waitTicks(3);
+            context.takeScreenshot("survivatica_distribution_preview");
+            context.setScreen(() -> null);
 
             // 3. Execute
             DistributionReport done = run(context, true, preview.fingerprint());
             check(done.executed(), "not executed: " + done.problems());
+            context.setScreen(io.github.survivatica.companion.gui.DistributionScreen::new);
+            context.waitTicks(3);
+            context.takeScreenshot("survivatica_distribution_done");
+            context.setScreen(() -> null);
 
             world.getServer().runOnServer(s -> {
                 ServerLevel level = s.overworld();

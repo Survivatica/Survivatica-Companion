@@ -69,6 +69,14 @@ public class UiClientGameTest implements FabricClientGameTest
                 DataManager.getSelectionManager().getCurrentSelection().removeAllSubRegionBoxes(); // only our zones on screen
             });
 
+            context.waitTicks(3);
+            log(context.takeScreenshot("survivatica_actionbar"));
+
+            context.setScreen(io.github.survivatica.companion.gui.ZonesScreen::new);
+            context.waitTicks(3);
+            log(context.takeScreenshot("survivatica_zones_screen"));
+            context.setScreen(() -> null);
+
             // Look at the zones from a few blocks away
             world.getServer().runCommand(String.format("tp @a %d %d %d 0 30", base.getX() + 5, base.getY() + 3, base.getZ() - 6));
             world.getClientWorld().waitForChunksRender();

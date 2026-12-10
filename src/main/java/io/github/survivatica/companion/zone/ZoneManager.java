@@ -213,34 +213,46 @@ public final class ZoneManager
         return true;
     }
 
+    /** Opens the zones screen. */
     public boolean showSummary()
     {
-        if (!this.checkWorld())
+        if (this.checkWorld())
         {
-            return true;
+            Minecraft.getInstance().setScreen(new io.github.survivatica.companion.gui.ZonesScreen());
         }
 
-        Zone storage = this.data.getStorage();
-        Zone input = this.data.getInput();
-        Notify.show(Kind.INFO, MSG + "summary_storage",
-                storage != null ? storage.boxes().size() : 0, storage != null ? storage.volume() : 0);
-        Notify.show(Kind.INFO, MSG + "summary_input",
-                input != null ? input.boxes().size() : 0, input != null ? input.volume() : 0);
+        return true;
+    }
 
+    /** Sub-regions of the selected placement in build order, or the regions with a saved output; no message. */
+    public List<String> listRegions()
+    {
         List<String> regions = this.regionsOf(DataManager.getSchematicPlacementManager().getSelectedSchematicPlacement());
 
         if (regions != null)
         {
-            Notify.show(Kind.INFO, MSG + "summary_outputs",
-                    this.countAssigned(regions), regions.size());
-            this.showCurrentRegion(regions);
-        }
-        else
-        {
-            Notify.show(Kind.INFO, MSG + "summary_outputs_saved", this.data.getOutputs().size());
+            return regions;
         }
 
-        return true;
+        return this.data != null ? List.copyOf(this.data.getOutputs().keySet()) : List.of();
+    }
+
+    /** Makes a region the current one (the next K+O assigns it). */
+    public void setCurrentRegion(String region)
+    {
+        this.currentRegion = region;
+    }
+
+    /** Removes the output of a region. */
+    public void clearOutput(String region)
+    {
+        if (this.checkWorld() && this.data.getOutputs().containsKey(region))
+        {
+            this.data.setOutput(region, null);
+            this.send("output", region, null);
+            this.currentRegion = region;
+            Notify.show(Kind.SUCCESS, MSG + "output_cleared", region);
+        }
     }
 
     // ---------------------------------------------------------------- helpers
