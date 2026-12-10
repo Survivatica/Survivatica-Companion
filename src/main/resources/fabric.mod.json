@@ -1,0 +1,27 @@
+{
+	"schemaVersion": 1,
+	"id": "survivatica",
+	"version": "${version}",
+	"name": "Survivatica Companion",
+	"description": "Survival companion for Survivatica schematics: storage-aware Litematica material list and per-sub-region material distribution.",
+	"authors": ["Survivatica"],
+	"contact": {
+		"homepage": "https://github.com/Survivatica/Survivatica",
+		"sources": "https://github.com/Survivatica/Survivatica-mod",
+		"issues": "https://github.com/Survivatica/Survivatica-mod/issues"
+	},
+	"icon": "assets/survivatica/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["io.github.survivatica.companion.SurvivaticaCompanion"]
+	},
+	"mixins": ["survivatica.mixins.json"],
+	"depends": {
+		"fabricloader": ">=${loader_version}",
+		"minecraft": "${minecraft_version}",
+		"java": ">=21",
+		"fabric-api": "*",
+		"malilib": ">=${malilib_version}",
+		"litematica": ">=${litematica_version}"
+	}
+}

@@ -1,0 +1,16 @@
+{
+	"survivatica.gui.title.configs": "Survivatica Companion %s - Configs",
+	"survivatica.hotkeys.category.generic": "Generic hotkeys",
+
+	"survivatica.config.generic.name.countStorageZone": "countStorageZone",
+	"survivatica.config.generic.prettyName.countStorageZone": "Count storage zone",
+	"survivatica.config.generic.comment.countStorageZone": "Add the contents of the storage zone (shulker boxes included)\nto the \"available\" column of Litematica's material list.",
+
+	"survivatica.config.generic.name.debugLogging": "debugLogging",
+	"survivatica.config.generic.prettyName.debugLogging": "Debug logging",
+	"survivatica.config.generic.comment.debugLogging": "Log extra debug messages to the game console.",
+
+	"survivatica.config.hotkeys.name.openConfigGui": "openConfigGui",
+	"survivatica.config.hotkeys.prettyName.openConfigGui": "Open config screen",
+	"survivatica.config.hotkeys.comment.openConfigGui": "Open the Survivatica Companion config screen."
+}

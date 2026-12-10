@@ -1,0 +1,12 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "io.github.survivatica.companion.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"MaterialListUtilsMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}
