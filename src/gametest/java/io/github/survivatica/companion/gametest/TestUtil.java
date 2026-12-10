@@ -2,6 +2,8 @@ package io.github.survivatica.companion.gametest;
 
 import java.util.Objects;
 
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+
 import fi.dy.masa.litematica.data.DataManager;
 import fi.dy.masa.litematica.selection.AreaSelection;
 import fi.dy.masa.litematica.selection.Box;
@@ -36,6 +38,28 @@ final class TestUtil
         {
             selection.addSubRegionBox(box, false);
         }
+    }
+
+    /** Waits until the server side of the mod sent the zones (round trip after joining). */
+    static void waitForZones(ClientGameTestContext context)
+    {
+        for (int i = 0; i < 200; i++)
+        {
+            if (context.computeOnClient(mc -> io.github.survivatica.companion.zone.ZoneManager.getInstance().getData() != null))
+            {
+                return;
+            }
+
+            context.waitTick();
+        }
+
+        throw new AssertionError("zones never received from the server");
+    }
+
+    /** Lets client to server to client messages go through. */
+    static void roundTrip(ClientGameTestContext context)
+    {
+        context.waitTicks(5);
     }
 
     static void check(boolean condition, String message)

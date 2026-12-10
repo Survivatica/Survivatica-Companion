@@ -97,6 +97,9 @@ tasks.withType(JavaCompile).configureEach {
 	it.options.release = 21
 }
 
+// Small per-version shims (renamed classes, changed signatures), one folder per group of versions
+sourceSets.main.java.srcDir "src/compat/${mcProps.compat}/java"
+
 java {
 	withSourcesJar()
 	sourceCompatibility = JavaVersion.VERSION_21

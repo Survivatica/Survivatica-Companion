@@ -20,7 +20,7 @@ import fi.dy.masa.malilib.util.FileUtils;
 import fi.dy.masa.malilib.util.JsonUtils;
 
 import io.github.survivatica.companion.Reference;
-import io.github.survivatica.companion.SurvivaticaCompanion;
+import io.github.survivatica.companion.SurvivaticaMod;
 
 /** Global mod options, saved to config/survivatica.json. Per-world data (zones) lives in the world save. */
 public class Configs implements IConfigHandler
@@ -33,13 +33,11 @@ public class Configs implements IConfigHandler
     public static class Generic
     {
         public static final ConfigBoolean COUNT_STORAGE_ZONE      = new ConfigBoolean("countStorageZone", true).apply(GENERIC_KEY);
-        public static final ConfigInteger STORAGE_SCAN_INTERVAL   = new ConfigInteger("storageScanInterval", 20, 5, 1200).apply(GENERIC_KEY);
         public static final ConfigInteger PREVIEW_VALIDITY        = new ConfigInteger("previewValidity", 120, 10, 3600).apply(GENERIC_KEY);
         public static final ConfigBoolean DEBUG_LOGGING           = new ConfigBoolean("debugLogging", false).apply(GENERIC_KEY);
 
         public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(
                 COUNT_STORAGE_ZONE,
-                STORAGE_SCAN_INTERVAL,
                 PREVIEW_VALIDITY,
                 DEBUG_LOGGING
         );
@@ -107,7 +105,7 @@ public class Configs implements IConfigHandler
             }
             else
             {
-                SurvivaticaCompanion.LOGGER.error("Failed to load config file '{}'", configFile.toAbsolutePath());
+                SurvivaticaMod.LOGGER.error("Failed to load config file '{}'", configFile.toAbsolutePath());
             }
         }
     }

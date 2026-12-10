@@ -1,50 +1,37 @@
 package io.github.survivatica.companion.zone;
 
-import java.io.IOException;
-import java.io.Reader;
-import java.io.Writer;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 
-import io.github.survivatica.companion.util.Dimensions;
-import io.github.survivatica.companion.util.Nullable;
-
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.storage.LevelResource;
 
 import fi.dy.masa.litematica.data.DataManager;
 import fi.dy.masa.litematica.schematic.placement.SchematicPlacement;
 import fi.dy.masa.litematica.schematic.placement.SubRegionPlacement;
 import fi.dy.masa.litematica.selection.AreaSelection;
 import fi.dy.masa.litematica.selection.Box;
-import fi.dy.masa.malilib.gui.Message.MessageType;
-import fi.dy.masa.malilib.util.InfoUtils;
 
-import io.github.survivatica.companion.SurvivaticaCompanion;
+import io.github.survivatica.companion.client.ClientNet;
+import io.github.survivatica.companion.client.Notify;
+import io.github.survivatica.companion.client.Notify.Kind;
+import io.github.survivatica.companion.net.Msg;
+import io.github.survivatica.companion.util.Dimensions;
+import io.github.survivatica.companion.util.Nullable;
 
 /**
- * Holds the zones of the current world, saved in {@code <world save>/survivatica/zones.json}
- * (singleplayer only), and implements the hotkey actions that edit them from Litematica's area selection.
+ * Client copy of the player's zones, and the hotkey actions that edit them from Litematica's area selection.
+ * The server side of the mod (integrated or dedicated server) owns and saves the zones: each change is applied
+ * here at once and sent to it; it checks the change and sends the zones back if it refuses it.
  */
 public final class ZoneManager
 {
     private static final ZoneManager INSTANCE = new ZoneManager();
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final String MSG = "survivatica.message.";
 
-    @Nullable private Path file;
-    /** Read from the server thread by the storage scanner. */
+    /** Null until the server sent the zones (and outside a world). */
     @Nullable private volatile ZoneData data;
     /** Region the next "assign output" goes to. Not saved: recomputed as the first unassigned one. */
     @Nullable private String currentRegion;
@@ -71,84 +58,37 @@ public final class ZoneManager
         return this.data;
     }
 
-    // ---------------------------------------------------------------- world lifecycle
+    // ---------------------------------------------------------------- world lifecycle and sync
 
     /** Called after every world change (join, leave, dimension change). */
     public void onWorldChanged(Minecraft mc)
     {
-        Path newFile = mc.level != null ? zonesFile(mc) : null;
-
-        if (newFile == null)
+        if (mc.level == null)
         {
-            this.file = null;
             this.data = null;
             this.currentRegion = null;
-            return;
         }
+    }
 
-        if (!newFile.equals(this.file))
+    /** The server sent the zones (on join, or after refusing a change). */
+    public void onSynced(ZoneData zones)
+    {
+        boolean first = this.data == null;
+        this.data = zones;
+
+        if (first)
         {
-            this.file = newFile;
-            this.data = load(newFile);
             this.currentRegion = null;
         }
     }
 
-    @Nullable
-    private static Path zonesFile(Minecraft mc)
+    private void send(String role, @Nullable String region, @Nullable Zone zone)
     {
-        IntegratedServer server = mc.getSingleplayerServer();
-
-        if (server == null)
-        {
-            return null; // multiplayer: out of scope for now
-        }
-
-        return server.getWorldPath(LevelResource.ROOT).resolve("survivatica").resolve("zones.json").normalize();
-    }
-
-    private static ZoneData load(Path file)
-    {
-        if (!Files.isReadable(file))
-        {
-            return new ZoneData();
-        }
-
-        try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8))
-        {
-            return ZoneJson.read(JsonParser.parseReader(reader).getAsJsonObject());
-        }
-        catch (Exception e)
-        {
-            SurvivaticaCompanion.LOGGER.error("Failed to read zones from '{}', starting empty", file, e);
-            return new ZoneData();
-        }
-    }
-
-    private void save()
-    {
-        if (this.file == null || this.data == null)
-        {
-            return;
-        }
-
-        try
-        {
-            Files.createDirectories(this.file.getParent());
-            Path tmp = this.file.resolveSibling("zones.json.tmp");
-
-            try (Writer writer = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8))
-            {
-                GSON.toJson(ZoneJson.write(this.data), JsonObject.class, writer);
-            }
-
-            Files.move(tmp, this.file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        }
-        catch (IOException e)
-        {
-            SurvivaticaCompanion.LOGGER.error("Failed to save zones to '{}'", this.file, e);
-            InfoUtils.showGuiOrInGameMessage(MessageType.ERROR, MSG + "error.save_failed");
-        }
+        JsonObject body = new JsonObject();
+        body.addProperty("role", role);
+        if (region != null) body.addProperty("region", region);
+        if (zone != null) body.add("zone", ZoneJson.writeZone(zone));
+        ClientNet.send(Msg.SET_ZONE, body);
     }
 
     // ---------------------------------------------------------------- hotkey actions
@@ -160,8 +100,8 @@ public final class ZoneManager
         if (zone != null)
         {
             this.data.setStorage(zone);
-            this.save();
-            InfoUtils.showGuiOrInGameMessage(MessageType.SUCCESS, MSG + "storage_set", zone.boxes().size(), zone.volume());
+            this.send("storage", null, zone);
+            Notify.show(Kind.SUCCESS, MSG + "storage_set", zone.boxes().size(), zone.volume());
         }
 
         return true;
@@ -174,8 +114,8 @@ public final class ZoneManager
         if (zone != null)
         {
             this.data.setInput(zone);
-            this.save();
-            InfoUtils.showGuiOrInGameMessage(MessageType.SUCCESS, MSG + "input_set", zone.boxes().size(), zone.volume());
+            this.send("input", null, zone);
+            Notify.show(Kind.SUCCESS, MSG + "input_set", zone.boxes().size(), zone.volume());
         }
 
         return true;
@@ -195,7 +135,7 @@ public final class ZoneManager
 
         if (region == null)
         {
-            InfoUtils.showGuiOrInGameMessage(MessageType.INFO, MSG + "all_outputs_assigned", regions.size());
+            Notify.show(Kind.INFO, MSG + "all_outputs_assigned", regions.size());
             return true;
         }
 
@@ -207,7 +147,7 @@ public final class ZoneManager
         }
 
         this.data.setOutput(region, zone);
-        this.save();
+        this.send("output", region, zone);
 
         String next = RegionOrder.nextUnassignedAfter(regions, this.data.getOutputs().keySet(), region);
 
@@ -221,12 +161,12 @@ public final class ZoneManager
 
         if (next != null)
         {
-            InfoUtils.showGuiOrInGameMessage(MessageType.SUCCESS, MSG + "output_set_next",
+            Notify.show(Kind.SUCCESS, MSG + "output_set_next",
                     region, zone.boxes().size(), done, regions.size(), next);
         }
         else
         {
-            InfoUtils.showGuiOrInGameMessage(MessageType.SUCCESS, MSG + "output_set_last",
+            Notify.show(Kind.SUCCESS, MSG + "output_set_last",
                     region, zone.boxes().size(), done, regions.size());
         }
 
@@ -260,9 +200,9 @@ public final class ZoneManager
             if (region != null && this.data.getOutputs().containsKey(region))
             {
                 this.data.setOutput(region, null);
-                this.save();
+                this.send("output", region, null);
                 this.currentRegion = region;
-                InfoUtils.showGuiOrInGameMessage(MessageType.SUCCESS, MSG + "output_cleared", region);
+                Notify.show(Kind.SUCCESS, MSG + "output_cleared", region);
             }
             else
             {
@@ -282,22 +222,22 @@ public final class ZoneManager
 
         Zone storage = this.data.getStorage();
         Zone input = this.data.getInput();
-        InfoUtils.showGuiOrInGameMessage(MessageType.INFO, MSG + "summary_storage",
+        Notify.show(Kind.INFO, MSG + "summary_storage",
                 storage != null ? storage.boxes().size() : 0, storage != null ? storage.volume() : 0);
-        InfoUtils.showGuiOrInGameMessage(MessageType.INFO, MSG + "summary_input",
+        Notify.show(Kind.INFO, MSG + "summary_input",
                 input != null ? input.boxes().size() : 0, input != null ? input.volume() : 0);
 
         List<String> regions = this.regionsOf(DataManager.getSchematicPlacementManager().getSelectedSchematicPlacement());
 
         if (regions != null)
         {
-            InfoUtils.showGuiOrInGameMessage(MessageType.INFO, MSG + "summary_outputs",
+            Notify.show(Kind.INFO, MSG + "summary_outputs",
                     this.countAssigned(regions), regions.size());
             this.showCurrentRegion(regions);
         }
         else
         {
-            InfoUtils.showGuiOrInGameMessage(MessageType.INFO, MSG + "summary_outputs_saved", this.data.getOutputs().size());
+            Notify.show(Kind.INFO, MSG + "summary_outputs_saved", this.data.getOutputs().size());
         }
 
         return true;
@@ -314,7 +254,7 @@ public final class ZoneManager
 
         Zone zone = this.data.getOutputs().get(this.currentRegion);
         int index = regions.indexOf(this.currentRegion) + 1;
-        InfoUtils.showGuiOrInGameMessage(MessageType.INFO, zone != null ? MSG + "region_assigned" : MSG + "region_unassigned",
+        Notify.show(Kind.INFO, zone != null ? MSG + "region_assigned" : MSG + "region_unassigned",
                 this.currentRegion, index, regions.size(), zone != null ? zone.boxes().size() : 0);
     }
 
@@ -343,9 +283,15 @@ public final class ZoneManager
 
     private boolean checkWorld()
     {
+        if (!ClientNet.available())
+        {
+            Notify.show(Kind.ERROR, MSG + "error.server_missing_mod");
+            return false;
+        }
+
         if (this.data == null)
         {
-            InfoUtils.showGuiOrInGameMessage(MessageType.ERROR, MSG + "error.singleplayer_only");
+            Notify.show(Kind.ERROR, MSG + "error.not_synced");
             return false;
         }
 
@@ -366,14 +312,16 @@ public final class ZoneManager
 
         if (regions == null)
         {
-            InfoUtils.showGuiOrInGameMessage(MessageType.ERROR, MSG + "error.no_placement");
+            Notify.show(Kind.ERROR, MSG + "error.no_placement");
             return null;
         }
 
         if (!placement.getName().equals(this.data.getPlacementName()))
         {
             this.data.setPlacementName(placement.getName());
-            this.save();
+            JsonObject body = new JsonObject();
+            body.addProperty("name", placement.getName());
+            ClientNet.send(Msg.SET_PLACEMENT, body);
         }
 
         return regions;
@@ -420,7 +368,7 @@ public final class ZoneManager
 
         if (boxes.isEmpty())
         {
-            InfoUtils.showGuiOrInGameMessage(MessageType.ERROR, MSG + "error.no_selection");
+            Notify.show(Kind.ERROR, MSG + "error.no_selection");
             return null;
         }
 
@@ -428,7 +376,7 @@ public final class ZoneManager
         {
             if (box.volume() > ZoneBox.MAX_VOLUME)
             {
-                InfoUtils.showGuiOrInGameMessage(MessageType.ERROR, MSG + "error.box_too_big", box.volume(), ZoneBox.MAX_VOLUME);
+                Notify.show(Kind.ERROR, MSG + "error.box_too_big", box.volume(), ZoneBox.MAX_VOLUME);
                 return null;
             }
         }

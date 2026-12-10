@@ -1,6 +1,6 @@
 # Survivatica Companion
 
-Mod Fabric (client, Minecraft **1.21 à 1.21.11**) qui accompagne [Survivatica](https://github.com/Survivatica/Survivatica) en survie.
+Mod Fabric (Minecraft **1.21 à 1.21.11**, solo et serveur) qui accompagne [Survivatica](https://github.com/Survivatica/Survivatica) en survie.
 
 - **Liste de farm** : le contenu d'une zone de stockage (shulkers comprises) compte comme « disponible » dans la Material List de Litematica.
 - **Répartition** : les blocs farmés sont répartis instantanément dans des shulkers, par sous-région du schematic.
@@ -9,7 +9,33 @@ Le besoin et les choix techniques sont dans [CADRAGE.md](CADRAGE.md), et le work
 
 ## Versions et dépendances
 
-Il y a un jar par version de Minecraft, sur la page [Releases](https://github.com/Survivatica/Survivatica-Companion/releases) : 1.21–1.21.1, 1.21.2–1.21.3, 1.21.4, 1.21.5, 1.21.6–1.21.8, 1.21.9–1.21.10 et 1.21.11. Il faut aussi **Fabric API**, **MaLiLib** et **Litematica** pour la même version. Les versions minimales sont indiquées dans les notes de release.
+Il y a un jar par version de Minecraft, sur la page [Releases](https://github.com/Survivatica/Survivatica-Companion/releases) : 1.21–1.21.1, 1.21.2–1.21.3, 1.21.4, 1.21.5, 1.21.6–1.21.8, 1.21.9–1.21.10 et 1.21.11. Les versions minimales sont indiquées dans les notes de release.
+
+| Où | À installer |
+|---|---|
+| **Client** (solo ou multijoueur) | le mod, **Fabric API**, **MaLiLib**, **Litematica** |
+| **Serveur** (multijoueur) | le **même jar** du mod et **Fabric API**. Ni MaLiLib ni Litematica. |
+
+### Sur un serveur
+
+On met le jar dans `mods/` du serveur, et chaque joueur l'a aussi côté client. C'est le serveur qui garde les zones, qui compte les zones de stockage et qui fait la répartition, comme le serveur intégré en solo. Sur un serveur sans le mod, le mod client l'indique et les zones et la répartition sont désactivées.
+
+- **Zones par joueur** : chaque joueur a ses propres zones, enregistrées dans `<monde>/survivatica/players/<uuid>.json`. Les joueurs ne se marchent donc pas dessus.
+- **Protections** :
+  - une zone doit être dans la dimension du joueur et à moins de `maxDistance` blocs de lui, quand il la définit et quand il lance une répartition ;
+  - un niveau de permission peut être exigé ;
+  - la taille des zones et des demandes est limitée.
+- **Limite** : les mods de protection de terrain (claims) ne sont pas consultés. Sur un serveur public, mettre `requiredPermissionLevel` à 2 réserve le mod aux opérateurs.
+- **Configuration** : le fichier `config/survivatica-server.json` du serveur est créé au premier démarrage.
+
+| Option | Défaut | Rôle |
+|---|---|---|
+| `requiredPermissionLevel` | 0 | Niveau de permission pour définir des zones et répartir (0 = tout le monde, 2 = opérateurs) |
+| `maxDistance` | 512 | Distance max (blocs) entre le joueur et ses zones |
+| `storageScanInterval` | 20 | Ticks entre deux lectures des zones de stockage (20 = 1 s) |
+| `maxForceLoadedChunks` | 64 | Au-delà, les chunks déchargés d'un stockage ne sont pas lus depuis la sauvegarde |
+| `maxBoxesPerZone` | 64 | Nombre max de boîtes par zone |
+| `debugLogging` | false | Journal détaillé des scans |
 
 ## Développement
 
@@ -27,11 +53,19 @@ Tests en jeu (Fabric client gametest, à partir de 1.21.4) : ils créent un mond
 xvfb-run -a ./gradlew runClientGameTest
 ```
 
-**Ajouter une version de Minecraft** : copier un fichier de `versions/` et y mettre les versions de Fabric API, MaLiLib et Litematica correspondantes. La CI et la release la prennent en compte toutes seules.
+Le test de performance (`PerfClientGameTest`) répartit un build d'**1 000 000 de blocs** (100 régions, environ 15 600 stacks) par le vrai chemin client → réseau → serveur, et inscrit les durées dans le journal. `ServerClientGameTest` connecte le client à un **vrai serveur dédié**.
 
-## Utilisation (solo)
+Le test de démarrage serveur lance un vrai serveur Fabric avec seulement Fabric API et le jar, pour vérifier que le mod tourne sans MaLiLib ni Litematica :
 
-Les zones se définissent avec la **sélection d'aire de Litematica**. Toutes les boîtes de la sélection courante sont prises, et une zone peut donc couvrir plusieurs pièces. Les zones sont enregistrées dans la sauvegarde du monde, dans `survivatica/zones.json`.
+```bash
+scripts/server-smoke.sh 1.21.11 build/libs/survivatica-companion-0.1.0+mc1.21.11.jar
+```
+
+**Ajouter une version de Minecraft** : copier un fichier de `versions/` et y mettre les versions de Fabric API, MaLiLib, Litematica et Mod Menu correspondantes, ainsi que le dossier `compat` qui correspond (`src/compat/`). La CI et la release la prennent en compte toutes seules.
+
+## Utilisation
+
+Les zones se définissent avec la **sélection d'aire de Litematica**. Toutes les boîtes de la sélection courante sont prises, et une zone peut donc couvrir plusieurs pièces. Les zones sont enregistrées par le serveur (le serveur intégré en solo), dans la sauvegarde du monde : `survivatica/players/<uuid>.json`. Un monde créé avec la 0.1 récupère automatiquement son ancien `survivatica/zones.json`.
 
 | Raccourci | Action |
 |---|---|

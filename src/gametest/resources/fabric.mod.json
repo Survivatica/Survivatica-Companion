@@ -9,7 +9,9 @@
 			"io.github.survivatica.companion.gametest.ZonesClientGameTest",
 			"io.github.survivatica.companion.gametest.StorageClientGameTest",
 			"io.github.survivatica.companion.gametest.DistributionClientGameTest",
-			"io.github.survivatica.companion.gametest.UiClientGameTest"
+			"io.github.survivatica.companion.gametest.UiClientGameTest",
+			"io.github.survivatica.companion.gametest.PerfClientGameTest",
+			"io.github.survivatica.companion.gametest.ServerClientGameTest"
 		]
 	},
 	"depends": {

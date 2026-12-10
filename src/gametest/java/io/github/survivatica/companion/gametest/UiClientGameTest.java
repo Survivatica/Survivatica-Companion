@@ -17,7 +17,7 @@ import fi.dy.masa.litematica.selection.Box;
 import fi.dy.masa.malilib.registry.Registry;
 
 import io.github.survivatica.companion.Reference;
-import io.github.survivatica.companion.SurvivaticaCompanion;
+import io.github.survivatica.companion.SurvivaticaMod;
 import io.github.survivatica.companion.compat.ModMenuImpl;
 import io.github.survivatica.companion.gui.GuiConfigs;
 import io.github.survivatica.companion.zone.ZoneManager;
@@ -36,6 +36,7 @@ public class UiClientGameTest implements FabricClientGameTest
         try (TestSingleplayerContext world = context.worldBuilder().create())
         {
             world.getClientWorld().waitForChunksRender();
+            waitForZones(context);
             world.getServer().runCommand("time set day");
             world.getServer().runCommand("weather clear");
 
@@ -116,6 +117,6 @@ public class UiClientGameTest implements FabricClientGameTest
 
     private static void log(Path screenshot)
     {
-        SurvivaticaCompanion.LOGGER.info("Screenshot: {}", screenshot.toAbsolutePath());
+        SurvivaticaMod.LOGGER.info("Screenshot: {}", screenshot.toAbsolutePath());
     }
 }

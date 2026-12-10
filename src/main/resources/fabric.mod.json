@@ -3,7 +3,7 @@
 	"id": "survivatica",
 	"version": "${version}",
 	"name": "Survivatica Companion",
-	"description": "Survival companion for Survivatica schematics: storage-aware Litematica material list and per-sub-region material distribution.",
+	"description": "Survival companion for Survivatica schematics: storage-aware Litematica material list and per-sub-region material distribution. Client: needs MaLiLib and Litematica. Server: install it too (no other mod needed) to use it in multiplayer.",
 	"authors": ["Survivatica"],
 	"contact": {
 		"homepage": "https://github.com/Survivatica/Survivatica",
@@ -11,9 +11,10 @@
 		"issues": "https://github.com/Survivatica/Survivatica-Companion/issues"
 	},
 	"icon": "assets/survivatica/icon.png",
-	"environment": "client",
+	"environment": "*",
 	"entrypoints": {
-		"client": ["io.github.survivatica.companion.SurvivaticaCompanion"],
+		"main": ["io.github.survivatica.companion.SurvivaticaMod"],
+		"client": ["io.github.survivatica.companion.client.SurvivaticaClient"],
 		"modmenu": ["io.github.survivatica.companion.compat.ModMenuImpl"]
 	},
 	"mixins": ["survivatica.mixins.json"],
@@ -21,7 +22,9 @@
 		"fabricloader": ">=${loader_version}",
 		"minecraft": "${minecraft_range}",
 		"java": ">=21",
-		"fabric-api": "*",
+		"fabric-api": "*"
+	},
+	"recommends": {
 		"malilib": ">=${malilib_version}",
 		"litematica": ">=${litematica_version}"
 	}

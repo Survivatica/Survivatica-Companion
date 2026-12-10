@@ -8,6 +8,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
+import io.github.survivatica.companion.util.Nullable;
+
 /**
  * JSON form of {@link ZoneData}. Kept free of Minecraft types so it can be unit tested.
  * <pre>
@@ -67,7 +69,7 @@ public final class ZoneJson
         return data;
     }
 
-    private static JsonObject writeZone(Zone zone)
+    public static JsonObject writeZone(Zone zone)
     {
         JsonObject obj = new JsonObject();
         obj.addProperty("dimension", zone.dimension());
@@ -85,7 +87,8 @@ public final class ZoneJson
         return obj;
     }
 
-    private static Zone readZone(JsonElement element)
+    @Nullable
+    public static Zone readZone(JsonElement element)
     {
         if (element == null || !element.isJsonObject())
         {
