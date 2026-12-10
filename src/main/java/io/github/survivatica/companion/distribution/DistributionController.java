@@ -1,19 +1,25 @@
 package io.github.survivatica.companion.distribution;
 
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.server.IntegratedServer;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+
+import io.github.survivatica.companion.client.ClientNet;
+import io.github.survivatica.companion.client.Notify;
+import io.github.survivatica.companion.client.Notify.Kind;
+import io.github.survivatica.companion.gui.DistributionScreen;
+import io.github.survivatica.companion.net.Msg;
+import io.github.survivatica.companion.util.ItemIds;
 import io.github.survivatica.companion.util.Nullable;
 
 import fi.dy.masa.litematica.data.DataManager;
@@ -22,6 +28,7 @@ import fi.dy.masa.litematica.materials.MaterialListUtils;
 import fi.dy.masa.litematica.schematic.placement.SchematicPlacement;
 import fi.dy.masa.litematica.schematic.placement.SubRegionPlacement;
 
+import io.github.survivatica.companion.config.Configs;
 import io.github.survivatica.companion.distribution.DistributionPlanner.Plan;
 import io.github.survivatica.companion.distribution.DistributionPlanner.Problem;
 import io.github.survivatica.companion.distribution.DistributionPlanner.RegionPlan;
@@ -31,8 +38,9 @@ import io.github.survivatica.companion.zone.ZoneData;
 import io.github.survivatica.companion.zone.ZoneManager;
 
 /**
- * Client side of the distribution: builds the request from the selected Litematica placement and the zones,
- * runs it on the integrated server, prints the report in the chat. Execution requires a recent preview of the
+ * Client side of the distribution: builds the request from the selected Litematica placement (what each region
+ * needs), sends it to the server side of the mod, which uses the player's zones; the report shows in the
+ * distribution screen. Execution requires a recent preview of the
  * very same plan (same fingerprint).
  */
 public final class DistributionController
@@ -40,55 +48,199 @@ public final class DistributionController
     public static final DistributionController INSTANCE = new DistributionController();
 
     private static final String MSG = "survivatica.distribution.";
-    private static final long PREVIEW_VALIDITY_MS = 120_000;
 
+    private volatile Set<String> regionsWithTooSmallOutput = Set.of();
     private int previewFingerprint;
+    private boolean pendingExecute;
+    private volatile boolean loading;
+    /** The last execution can be undone (as far as the client knows; the server decides). */
+    private volatile boolean undoAvailable;
+    private volatile boolean lastUndone;
+    @Nullable private volatile String lastUndoKey;
+    private volatile int undoCount;
+    @Nullable private volatile DistributionReport lastReport;
+    private volatile int reportCount;
     private long previewTime;
 
     private DistributionController()
     {
     }
 
+    /** K+P: opens the distribution screen and asks the server for a fresh preview. */
     public boolean preview()
     {
-        this.start(false);
+        if (this.request(false, this.previewFingerprint))
+        {
+            Minecraft.getInstance().setScreen(new DistributionScreen());
+        }
+
         return true;
     }
 
+    /** K+D or the screen's button: runs the distribution previewed last (if still recent). */
     public boolean execute()
     {
-        if (this.previewTime == 0 || System.currentTimeMillis() - this.previewTime > PREVIEW_VALIDITY_MS)
+        if (!this.canExecute())
         {
-            say(Component.translatable(MSG + "preview_first").withStyle(ChatFormatting.YELLOW));
+            Notify.show(Kind.WARNING, MSG + "preview_first");
             return true;
         }
 
-        this.start(true);
+        this.request(true, this.previewFingerprint);
         return true;
     }
 
-    private void start(boolean execute)
+    /** K+U or the screen's button: asks the server to put the containers back as before the last distribution. */
+    public boolean undo()
     {
-        Minecraft mc = Minecraft.getInstance();
-        IntegratedServer server = mc.getSingleplayerServer();
-        DistributionRequest request = this.buildRequest();
-
-        if (server == null || request == null)
+        if (!ClientNet.available())
         {
-            return;
+            Notify.show(Kind.ERROR, "survivatica.message.error.server_missing_mod");
+            return true;
         }
 
-        int expected = this.previewFingerprint;
-        say(Component.translatable(execute ? MSG + "running" : MSG + "planning").withStyle(ChatFormatting.GRAY));
-
-        server.execute(() -> {
-            DistributionReport report = DistributionExecutor.run(server, request, execute, expected);
-            mc.execute(() -> this.onReport(report, execute));
-        });
+        ClientNet.send(Msg.UNDO, new JsonObject());
+        return true;
     }
 
-    private void onReport(DistributionReport report, boolean execute)
+    /** The server answered an undo request. */
+    public void onUndone(boolean ok, String key, Object[] args)
     {
+        this.lastUndoKey = key;
+        this.undoCount++;
+
+        if (ok)
+        {
+            this.undoAvailable = false;
+            this.lastUndone = true;
+            this.previewTime = 0;
+        }
+        else if (key.equals("nothing"))
+        {
+            this.undoAvailable = false;
+        }
+
+        Notify.show(ok ? Kind.SUCCESS : Kind.ERROR, "survivatica.undo." + key, args);
+        DistributionScreen.refreshIfOpen();
+    }
+
+    public boolean isUndoAvailable()
+    {
+        return this.undoAvailable && !this.loading;
+    }
+
+    /** The last execution shown was undone. */
+    public boolean isLastUndone()
+    {
+        return this.lastUndone;
+    }
+
+    /** For the tests. */
+    @Nullable
+    public String getLastUndoKey()
+    {
+        return this.lastUndoKey;
+    }
+
+    public int getUndoCount()
+    {
+        return this.undoCount;
+    }
+
+    /** A successful preview that is still recent, and no request on its way. */
+    public boolean canExecute()
+    {
+        return !this.loading && this.previewTime != 0
+               && System.currentTimeMillis() - this.previewTime <= Configs.Generic.PREVIEW_VALIDITY.getIntegerValue() * 1000L;
+    }
+
+    /** A request was sent and its report has not arrived yet. */
+    public boolean isLoading()
+    {
+        return this.loading;
+    }
+
+    /** True if the last request was an execution. */
+    public boolean wasExecution()
+    {
+        return this.pendingExecute;
+    }
+
+    /** Sends a preview or execution request; the answer arrives in {@link #onReport}. Public for the tests. */
+    public boolean request(boolean execute, int fingerprint)
+    {
+        DistributionRequest request = this.buildRequest();
+
+        if (request == null)
+        {
+            return false;
+        }
+
+        JsonObject body = new JsonObject();
+        body.addProperty("execute", execute);
+        body.addProperty("fingerprint", fingerprint);
+        body.addProperty("placement", request.placementName());
+        JsonArray regions = new JsonArray();
+
+        for (RegionRequest region : request.regions())
+        {
+            JsonObject r = new JsonObject();
+            r.addProperty("name", region.name());
+            r.add("demand", ItemIds.write(region.demand()));
+            regions.add(r);
+        }
+
+        body.add("regions", regions);
+        this.pendingExecute = execute;
+        this.loading = true;
+        ClientNet.send(Msg.DISTRIBUTE, body);
+        DistributionScreen.refreshIfOpen();
+        return true;
+    }
+
+    /** Last report received, and how many were received (for the tests). */
+    @Nullable
+    public DistributionReport getLastReport()
+    {
+        return this.lastReport;
+    }
+
+    public int getReportCount()
+    {
+        return this.reportCount;
+    }
+
+    /** Regions whose output was too small at the last preview or run (drawn in the warning color). */
+    public Set<String> getRegionsWithTooSmallOutput()
+    {
+        return this.regionsWithTooSmallOutput;
+    }
+
+    /** The server answered a preview or an execution. */
+    public void onReport(DistributionReport report)
+    {
+        boolean execute = this.pendingExecute;
+        this.loading = false;
+        this.lastUndone = false;
+
+        if (report.executed())
+        {
+            this.undoAvailable = true;
+        }
+        this.lastReport = report;
+        this.reportCount++;
+        Set<String> tooSmall = new HashSet<>();
+
+        for (Problem problem : report.problems())
+        {
+            if (problem.key().equals("output_too_small") && !problem.args().isEmpty())
+            {
+                tooSmall.add(String.valueOf(problem.args().get(0)));
+            }
+        }
+
+        this.regionsWithTooSmallOutput = Set.copyOf(tooSmall);
+
         if (!execute && report.ok())
         {
             this.previewFingerprint = report.fingerprint();
@@ -99,9 +251,21 @@ public final class DistributionController
             this.previewTime = 0; // a new preview is needed before the next execution
         }
 
-        for (Component line : describe(report))
+        if (!DistributionScreen.refreshIfOpen())
         {
-            say(line);
+            // Screen closed (K+D from the game): a one-line summary
+            if (report.executed())
+            {
+                Notify.show(Kind.SUCCESS, MSG + "notify.done", report.plan().regions().size(), report.plan().boxesForRegions());
+            }
+            else if (!report.ok())
+            {
+                Notify.show(Kind.ERROR, MSG + "notify.problems", report.problems().size());
+            }
+            else
+            {
+                Notify.show(Kind.INFO, MSG + "notify.preview", report.plan().regions().size(), report.plan().boxesForRegions());
+            }
         }
     }
 
@@ -111,9 +275,15 @@ public final class DistributionController
     {
         ZoneData data = ZoneManager.getInstance().getData();
 
+        if (!ClientNet.available())
+        {
+            Notify.show(Kind.ERROR, "survivatica.message.error.server_missing_mod");
+            return null;
+        }
+
         if (data == null)
         {
-            say(Component.translatable("survivatica.message.error.singleplayer_only").withStyle(ChatFormatting.RED));
+            Notify.show(Kind.ERROR, "survivatica.message.error.not_synced");
             return null;
         }
 
@@ -121,7 +291,7 @@ public final class DistributionController
 
         if (placement == null || placement.getSchematic() == null)
         {
-            say(Component.translatable("survivatica.message.error.no_placement").withStyle(ChatFormatting.RED));
+            Notify.show(Kind.ERROR, "survivatica.message.error.no_placement");
             return null;
         }
 
@@ -146,82 +316,5 @@ public final class DistributionController
         }
 
         return new DistributionRequest(placement.getName(), data.getInput(), requests);
-    }
-
-    // ---------------------------------------------------------------- report text
-
-    public static List<Component> describe(DistributionReport report)
-    {
-        List<Component> lines = new ArrayList<>();
-        Plan<Item> plan = report.plan();
-
-        if (plan != null)
-        {
-            lines.add(Component.translatable(report.executed() ? MSG + "header_done" : MSG + "header_preview",
-                    report.placementName(), plan.regions().size(), plan.boxesForRegions(), plan.boxesAvailable())
-                    .withStyle(ChatFormatting.GOLD));
-
-            for (RegionPlan<Item> region : plan.regions())
-            {
-                MutableComponent line = Component.translatable(MSG + "region", region.name(), region.boxes(), region.stacks(), region.outputSlots());
-
-                if (!region.missing().isEmpty())
-                {
-                    line.append(Component.translatable(MSG + "region_missing", items(region.missing(), 3)).withStyle(ChatFormatting.RED));
-                }
-
-                lines.add(line);
-            }
-
-            lines.add(Component.translatable(MSG + "leftover", plan.leftoverStacks(), plan.boxesForLeftover(), plan.looseLeftoverStacks())
-                    .withStyle(ChatFormatting.GRAY));
-        }
-
-        for (Problem problem : report.problems())
-        {
-            lines.add(Component.translatable(MSG + "problem." + problem.key(), problem.args().toArray()).withStyle(ChatFormatting.RED));
-        }
-
-        if (report.executed())
-        {
-            lines.add(Component.translatable(MSG + "done").withStyle(ChatFormatting.GREEN));
-        }
-        else if (report.ok())
-        {
-            lines.add(Component.translatable(MSG + "confirm").withStyle(ChatFormatting.GREEN));
-        }
-
-        return lines;
-    }
-
-    private static Component items(Map<Item, Long> items, int max)
-    {
-        MutableComponent text = Component.empty();
-        int shown = 0;
-
-        for (Map.Entry<Item, Long> e : items.entrySet())
-        {
-            if (shown == max)
-            {
-                text.append(Component.translatable(MSG + "and_more", items.size() - max));
-                break;
-            }
-
-            if (shown > 0) text.append(", ");
-            text.append(e.getValue() + " ").append(new ItemStack(e.getKey()).getHoverName());
-            shown++;
-        }
-
-        return text;
-    }
-
-    private static void say(Component message)
-    {
-        Minecraft mc = Minecraft.getInstance();
-
-        if (mc.player != null)
-        {
-            mc.player.displayClientMessage(message, false);
-        }
     }
 }

@@ -17,10 +17,10 @@ Le « Companion » est la brique en jeu qui outille ces deux étapes.
 
 | | Décision |
 |---|---|
-| Où on joue | **Solo**, sur le serveur intégré. Le multijoueur est hors périmètre pour l'instant. |
+| Où on joue | **Solo et serveur.** Au départ, solo seulement (serveur intégré). Depuis la 0.2, le même jar s'installe aussi sur un serveur dédié, sans MaLiLib ni Litematica : le serveur garde les zones (par joueur), compte les stockages et fait la répartition. |
 | Version | **Minecraft 1.21.11**, la même que les données embarquées dans Survivatica. |
 | Répartition | **Instantanée, sans animation**, réécrite directement dans les inventaires. |
-| Distribution | Publication possible, **mais pas sur Modrinth** : releases GitHub, comme l'app. Repo `Survivatica/Survivatica-mod`. |
+| Distribution | Publication possible, **mais pas sur Modrinth** : releases GitHub, comme l'app. Repo `Survivatica/Survivatica-Companion`. |
 
 ## 3. Besoin n°1 : liste de farm à jour grâce à une zone de stockage
 
@@ -79,7 +79,7 @@ Un bloc farmé puis déposé au stockage réapparaît donc comme manquant. Aujou
 | Q9 | Items non-blocs ou non empilables ? | **Inclus** : seaux, lits, panneaux, entités du schematic (item frames, armor stands…). **Plus tard** : tailles de pile personnalisées, par exemple un seau d'eau empilable à 64. La taille de pile doit donc passer par une **table surchargeable** dès le départ, sans valeur codée en dur. |
 | Q10 | Et les bundles ? | **Pas gérés**, on n'en utilise pas. Le comptage du besoin 1 réutilise la fonction de Litematica, qui les ouvre : c'est sans effet tant qu'il n'y en a pas. La répartition, elle, ne vide jamais un bundle ; s'il y en a un en entrée, il reste où il est. |
 | Q11 | Couleur ou nom imposé pour les shulkers ? | **Aucun.** N'importe quelle shulker vide fait l'affaire. Le renommage reste un bonus. |
-| Q12 | Où publier ? | **Releases GitHub** sur `Survivatica/Survivatica-mod`, **pas Modrinth**. |
+| Q12 | Où publier ? | **Releases GitHub** sur `Survivatica/Survivatica-Companion`, **pas Modrinth**. |
 
 ## 6. Choix techno : un mod Fabric client, 1.21.11
 

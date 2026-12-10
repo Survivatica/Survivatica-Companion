@@ -7,16 +7,19 @@ cd "$(dirname "$0")/.."
 prop() { grep "^$2=" "versions/$1.properties" | cut -d= -f2-; }
 
 cat <<NOTES
-Mod Fabric **client** qui accompagne [Survivatica](https://github.com/Survivatica/Survivatica) en survie solo :
+Mod Fabric qui accompagne [Survivatica](https://github.com/Survivatica/Survivatica) en survie, **en solo et sur serveur** :
 
 - **Liste de farm** : le contenu de ta zone de stockage, shulkers comprises, compte comme « disponible » dans la Material List de Litematica (disponible = inventaire + zone).
-- **Répartition** : les blocs de la zone d'entrée sont rangés instantanément dans des shulkers, par sous-région du schematic, dans les coffres de sortie. Aperçu \`K + P\`, exécution \`K + D\`.
+- **Répartition** : les blocs de la zone d'entrée sont rangés instantanément dans des shulkers, par sous-région du schematic, dans les coffres de sortie. L'écran de répartition s'ouvre avec \`K + P\` et celui des zones avec \`K + Z\`.
 
-Mode d'emploi complet : [README](https://github.com/Survivatica/Survivatica-mod#readme).
+Mode d'emploi complet : [README](https://github.com/Survivatica/Survivatica-Companion#readme).
 
 ## Téléchargement
 
-Prends **le jar de ta version de Minecraft**, puis mets-le dans \`mods/\` avec **Fabric API**, **MaLiLib** et **Litematica** (versions minimales ci-dessous).
+Prends **le jar de ta version de Minecraft** :
+
+- **Côté client** (solo ou multijoueur) : mets-le dans \`mods/\` avec **Fabric API**, **MaLiLib** et **Litematica** (versions minimales ci-dessous).
+- **Côté serveur** (multijoueur) : mets **le même jar** dans \`mods/\` du serveur avec **Fabric API** seulement. Les options sont dans \`config/survivatica-server.json\` (voir le README).
 
 | Minecraft | Fichier | MaLiLib | Litematica |
 |---|---|---|---|

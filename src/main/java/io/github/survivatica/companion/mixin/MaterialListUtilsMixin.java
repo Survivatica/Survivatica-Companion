@@ -8,10 +8,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 
 import fi.dy.masa.litematica.materials.MaterialListEntry;
 import fi.dy.masa.litematica.materials.MaterialListUtils;
-import fi.dy.masa.malilib.util.ItemType;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 
 import io.github.survivatica.companion.config.Configs;
@@ -32,7 +32,7 @@ public abstract class MaterialListUtilsMixin
             return;
         }
 
-        Object2IntMap<ItemType> zone = StorageTotals.get();
+        Object2IntMap<Item> zone = StorageTotals.get();
 
         if (zone.isEmpty())
         {
@@ -41,7 +41,7 @@ public abstract class MaterialListUtilsMixin
 
         for (MaterialListEntry entry : list)
         {
-            int extra = zone.getInt(new ItemType(entry.getStack(), true, false));
+            int extra = zone.getInt(entry.getStack().getItem());
 
             if (extra > 0)
             {

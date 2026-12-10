@@ -58,6 +58,9 @@ jobs:
             echo "No client gametest API for Minecraft ${{ matrix.mc }}: in-game tests skipped"
           fi
 
+      - name: Dedicated server smoke test (Fabric API + the mod only, no MaLiLib, no Litematica)
+        run: scripts/server-smoke.sh ${{ matrix.mc }} "$(ls build/libs/*+mc*.jar | grep -v -- -sources)"
+
       - uses: actions/upload-artifact@v5
         with:
           name: jar-${{ matrix.mc }}
